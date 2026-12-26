@@ -7,7 +7,7 @@ from time import monotonic
 from Script import script
 from pyrogram import Client, filters, enums
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions, WebAppInfo
-from database.ia_filterdb import db_count_documents, second_db_count_documents, get_file_details, delete_files
+from database.ia_filterdb import db_count_documents, second_db_count_documents, get_file_details, delete_files, extract_audio_from_caption
 from database.users_chats_db import db
 from datetime import datetime, timedelta
 from info import REQUESTS_CHANNEL, PREMIUM_PLANS, EFFECT_IDS, OWNER_USERNAME, IS_PREMIUM, URL, BIN_CHANNEL, SECOND_FILES_DATABASE_URL, INDEX_CHANNELS, ADMINS, IS_VERIFY, VERIFY_TUTORIAL, VERIFY_EXPIRE, SHORTLINK_API, SHORTLINK_URL, DELETE_TIME, SUPPORT_LINK, UPDATES_LINK, LOG_CHANNEL, PICS, IS_STREAM, REACTIONS, PM_FILE_DELETE_TIME
@@ -170,10 +170,12 @@ async def start(client, message):
         user_favorites = await db.get_favorites(message.from_user.id)
         for file in files:
             CAPTION = settings['caption']
+            audio_info = file.get('audio') or extract_audio_from_caption(file.get('caption', '')) or 'N/A'
             f_caption = CAPTION.format(
                 file_name=file['file_name'],
                 file_size=get_size(file['file_size']),
-                file_caption=file['caption']
+                file_caption=file.get('caption', ''),
+                audio=audio_info
             )      
             f_id_str = str(file['_id'])
             watch_btn = InlineKeyboardButton("🗑️ Remove Watchlist", callback_data=f"del_watch#{f_id_str}") if f_id_str in user_watchlist else InlineKeyboardButton("🔖 Add Watchlist", callback_data=f"add_watch#{f_id_str}")
@@ -243,10 +245,12 @@ async def start(client, message):
         return
             
     CAPTION = settings['caption']
+    audio_info = files.get('audio') or extract_audio_from_caption(files.get('caption', '')) or 'N/A'
     f_caption = CAPTION.format(
-        file_name = files['file_name'],
-        file_size = get_size(files['file_size']),
-        file_caption=files['caption']
+        file_name=files['file_name'],
+        file_size=get_size(files['file_size']),
+        file_caption=files.get('caption', ''),
+        audio=audio_info
     )
     user_watchlist = await db.get_watchlist(message.from_user.id)
     user_favorites = await db.get_favorites(message.from_user.id)

@@ -81,6 +81,8 @@ class script(object):
 
     FILE_CAPTION = """📁 <b>{file_name}</b>
 
+🔊 <b>Audio:</b> <code>{audio}</code>
+
 <blockquote>⚠️ <i>Please click the ✖️ Close button below once you have saved or downloaded this file!</i></blockquote>"""
 
     WELCOME_TEXT = """👋 <b>Hello {mention},</b>

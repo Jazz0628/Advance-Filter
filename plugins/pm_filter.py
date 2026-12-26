@@ -137,7 +137,8 @@ def filter_files(all_files, select_dict):
     filtered = []
     for file in all_files:
         fname = file.get('file_name', '').lower()
-        lang_ok = (lang_sel == 'any') or (lang_sel.lower() in fname)
+        faudio = file.get('audio', '').lower()
+        lang_ok = (lang_sel == 'any') or (lang_sel.lower() in fname) or (lang_sel.lower() in faudio)
         qual_ok = (qual_sel == 'any') or (qual_sel.lower() in fname)
         if seas_sel == 'any':
             seas_ok = True
@@ -326,8 +327,9 @@ async def languages_(client: Client, query: CallbackQuery):
     available_langs = set()
     for file in all_files:
         fname = file.get('file_name', '').lower()
+        faudio = file.get('audio', '').lower()
         for lang in LANGUAGES:
-            if lang.lower() in fname:
+            if lang.lower() in fname or lang.lower() in faudio:
                 available_langs.add(lang.lower())
     available_langs = sorted(available_langs)
     if not available_langs:

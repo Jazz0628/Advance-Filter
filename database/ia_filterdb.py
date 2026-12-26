@@ -106,16 +106,35 @@ async def trigger_update_if_new(title, year):
         pass
 
 
+def extract_audio_from_caption(caption: str) -> str:
+    if not caption:
+        return ""
+    # Match line starting with 🔊 (e.g. "🔊 English" or "🔊 Hindi, Korean, Tamil, Telugu")
+    match = re.search(r"🔊\s*(?:Audio\s*[:\-]?\s*)?([^\n\r]+)", caption, re.IGNORECASE)
+    if not match:
+        # Fallback for plain "Audio: ..." line without emoji
+        match = re.search(r"(?:^|\n)\s*Audio\s*[:\-]\s*([^\n\r]+)", caption, re.IGNORECASE)
+    if not match:
+        return ""
+    audio = match.group(1).strip(" :|-")
+    audio = re.sub(r"\s+", " ", audio).strip()
+    return audio
+
+
 async def save_file(media):
     file_id = unpack_new_file_id(media.file_id)
-    file_name = re.sub(r"@\w+|(_|\-|\.|\+)", " ", str(media.file_name))
-    file_caption = re.sub(r"@\w+|(_|\-|\.|\+)", " ", str(media.caption))
+    raw_name = str(media.file_name) if media.file_name else ""
+    raw_caption = str(media.caption) if media.caption else ""
+    file_name = re.sub(r"@\w+|(_|\-|\.|\+)", " ", raw_name)
+    file_caption = re.sub(r"@\w+|(_|\-|\.|\+)", " ", raw_caption) if raw_caption else ""
+    audio = extract_audio_from_caption(raw_caption)
     
     document = {
         '_id': file_id,
         'file_name': file_name,
         'file_size': media.file_size,
-        'caption': file_caption
+        'caption': file_caption,
+        'audio': audio
     }
     
     data = PTN.parse(file_name)
@@ -168,8 +187,6 @@ async def get_search_results(query):
 
         return results
 
-    import PTN
-    import re
     parsed = PTN.parse(query)
     title = parsed.get("title", query).strip()
 
@@ -179,26 +196,27 @@ async def get_search_results(query):
     and_conditions = [{"$regex": raw_pattern, "$options": "i"}]
     
     if parsed.get("year"):
-        and_conditions.append({"$regex": rf"\b{parsed['year']}\b", "$options": "i"})
+        and_conditions.append({"$regex": rf"\b{re.escape(str(parsed['year']))}\b", "$options": "i"})
     if parsed.get("season"):
-        and_conditions.append({"$regex": rf"\b(s|season)[\s\.\-_]*0?{parsed['season']}\b", "$options": "i"})
+        and_conditions.append({"$regex": rf"\b(s|season)[\s\.\-_]*0?{re.escape(str(parsed['season']))}\b", "$options": "i"})
     if parsed.get("episode"):
-        and_conditions.append({"$regex": rf"\b(e|episode|ep)[\s\.\-_]*0?{parsed['episode']}\b", "$options": "i"})
-    if parsed.get("language"):
-        and_conditions.append({"$regex": rf"\b{parsed['language']}\b", "$options": "i"})
-    if parsed.get("resolution"):
-        and_conditions.append({"$regex": rf"\b{parsed['resolution']}\b", "$options": "i"})
-    if parsed.get("quality"):
-        and_conditions.append({"$regex": rf"\b{parsed['quality']}\b", "$options": "i"})
-    if parsed.get("codec"):
-        and_conditions.append({"$regex": rf"\b{parsed['codec']}\b", "$options": "i"})
+        and_conditions.append({"$regex": rf"\b(e|episode|ep)[\s\.\-_]*0?{re.escape(str(parsed['episode']))}\b", "$options": "i"})
+
+    for key in ("language", "resolution", "quality", "codec"):
+        val = parsed.get(key)
+        if val:
+            vals = val if isinstance(val, list) else [val]
+            for v in vals:
+                and_conditions.append({"$regex": rf"\b{re.escape(str(v))}\b", "$options": "i"})
     
-    db_query_list = [{"file_name": cond} for cond in and_conditions]
-    search_filter = {"$or": [{"$and": db_query_list}]}
-    
-    if USE_CAPTION_FILTER:
-        caption_query_list = [{"caption": cond} for cond in and_conditions]
-        search_filter["$or"].append({"$and": caption_query_list})
+    field_ors = []
+    for cond in and_conditions:
+        or_fields = [{"file_name": cond}, {"audio": cond}]
+        if USE_CAPTION_FILTER:
+            or_fields.append({"caption": cond})
+        field_ors.append({"$or": or_fields})
+
+    search_filter = {"$and": field_ors}
 
     results = []
     

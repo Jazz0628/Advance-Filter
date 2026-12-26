@@ -1,7 +1,7 @@
 from pyrogram import Client
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, InlineQueryResultCachedDocument, InlineQuery
 from utils import get_size, temp, get_verify_status, is_subscribed, is_premium, handle_next_back
-from database.ia_filterdb import get_search_results
+from database.ia_filterdb import get_search_results, extract_audio_from_caption
 from info import CACHE_TIME, SUPPORT_LINK, UPDATES_LINK, FILE_CAPTION, IS_VERIFY, MAX_BTN
 
 cache_time = CACHE_TIME
@@ -47,17 +47,19 @@ async def inline_search(bot, query):
 
     for file in files:
         reply_markup = get_reply_markup(string)
+        audio_info = file.get('audio') or extract_audio_from_caption(file.get('caption', '')) or 'N/A'
         f_caption=FILE_CAPTION.format(
             file_name=file['file_name'],
             file_size=get_size(file['file_size']),
-            caption=file['caption']
+            caption=file.get('caption', ''),
+            audio=audio_info
         )
         results.append(
             InlineQueryResultCachedDocument(
                 title=file['file_name'],
                 document_file_id=file['_id'],
                 caption=f_caption,
-                description=f'💾 Size: {get_size(file["file_size"])}',
+                description=f'💾 Size: {get_size(file["file_size"])} | 🔊 {audio_info}',
                 reply_markup=reply_markup))
 
     if results:
