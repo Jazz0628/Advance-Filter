@@ -7,30 +7,32 @@ class script(object):
 
     START_TXT = """👋 <b>Hello {}, <i>{}</i></b>
 
-<blockquote>🌟 <b>I am a high-performance Auto Filter & Link Shortener Bot.</b> Add me as an admin to your group or channel, and I will instantly deliver movies & TV series with smart buttons and fast cloud streaming links! 🚀</blockquote>"""
+<blockquote>🎬 <b>Welcome to <a href="https://t.me/tamilmoviesdownloadtorrent">Tamil Movies Download</a></b> — your fast, smart Auto Filter &amp; Streaming Bot!
 
-    MY_ABOUT_TXT = """🤖 <b>System Architecture & Info</b>
+Add me to your group or search directly here for instant <b>Movies &amp; Web Series</b> with multi-audio filters, watchlists, and high-speed streaming links. 🚀</blockquote>"""
 
-<blockquote>🖥️ <b>Server</b>: <a href="https://www.heroku.com">Cloud Engine</a>
+    MY_ABOUT_TXT = """🤖 <b>System Architecture &amp; Info</b>
+
+<blockquote>🎬 <b>Channel</b>: <a href="https://t.me/tamilmoviesdownloadtorrent">Tamil Movies Download</a>
 🗄️ <b>Database</b>: <a href="https://www.mongodb.com">MongoDB Atlas</a>
 🐍 <b>Language</b>: <a href="https://www.python.org">Python 3.11+</a>
 ⚡ <b>Framework</b>: <a href="https://kurigram.icu/">Kurigram Async</a></blockquote>"""
 
-    MY_OWNER_TXT = """👨‍💻 <b>Developer & Owner Details</b>
+    MY_OWNER_TXT = """👨‍💻 <b>Channel &amp; Support Details</b>
 
-<blockquote>🧑‍💻 <b>Lead Developer</b>: Hansaka Anuhas
-💬 <b>Telegram</b>: @Hansaka_Anuhas
-🛠️ <b>Support</b>: Available 24/7 via Support Group</blockquote>"""
+<blockquote>🎬 <b>Official Channel</b>: <a href="https://t.me/tamilmoviesdownloadtorrent">Tamil Movies Download</a>
+💬 <b>Telegram</b>: @tamilmoviesdownloadtorrent
+🛠️ <b>Support</b>: Available 24/7 via our Official Channel</blockquote>"""
 
-    STATUS_TXT = """📊 <b>Nova Filter System Diagnostics</b>
+    STATUS_TXT = """📊 <b>Tamil Movies Download — System Diagnostics</b>
 
-<blockquote><b>👥 User & Group Metrics</b>
+<blockquote><b>👥 User &amp; Group Metrics</b>
 • 👤 Total Users: <code>{}</code>
-• 😎 Premium Users: <code>{}</code>
-• 👥 Total Connected Chats: <code>{}</code>
+• 💎 Premium Users: <code>{}</code>
+• 👥 Connected Chats: <code>{}</code>
 
-<b>🗄️ Data Database Status</b>
-• 📦 DB Storage Used: <code>{}</code>
+<b>🗄️ Data Database</b>
+• 📦 Storage Used: <code>{}</code>
 
 <b>🗳️ Primary Files Database</b>
 • 🗂️ Indexed Files: <code>{}</code>
@@ -56,120 +58,120 @@ class script(object):
 
     NOT_FILE_TXT = """👋 <b>Hello {},</b>
 
-<blockquote>🥲 <b>We couldn't locate any streaming or download files for:</b> <code>{}</code></blockquote>
+<blockquote>😔 <b>No files were found for:</b> <code>{}</code></blockquote>
 
-<b>🔍 Why might this file be missing?</b>
-• ✏️ <b>Spelling Error</b>: Check for typos or release year formatting.
-• ⏳ <b>Not Released Yet</b>: The movie or season might not have digital availability.
-• 🗂️ <b>Not Indexed</b>: We might still be processing or uploading this title.
+<b>🔍 Why might this title be missing?</b>
+• ✏️ <b>Spelling Error</b> — Double-check the exact title or release year.
+• ⏳ <b>Not Released Yet</b> — Digital/OTT print may not be out yet.
+• 🗂️ <b>Not Indexed Yet</b> — Our team may still be uploading this title.
 
-<b>💡 Recommended Next Steps:</b>
-• 🌐 Click <b>Search Google</b> below to verify exact movie/series names and release dates.
-• 📖 Click <b>Instructions</b> below to see advanced search syntax tips.
-• 📝 Type <code>/request Movie Name Year</code> directly in chat to notify our 24/7 upload team!"""
+<b>💡 Quick Search Tips:</b>
+• 🎬 <b>Movies</b>: <code>Movie Name 2024</code> or <code>Movie Name Tamil</code>
+• 📺 <b>Series</b>: <code>Series Name S01</code> or <code>Series Name S01E01</code>
+• 📝 Type <code>/request Title Year</code> to notify our upload team!"""
     
     IMDB_TEMPLATE = """🎬 <b>{title}</b> ({year})
 
 <blockquote>🏷️ <b>Title</b>: <a href="{url}">{title}</a>
 🎭 <b>Genres</b>: {genres}
-🌟 <b>Rating</b>: <code>{rating} / 10</code>
-☀️ <b>Languages</b>: {languages}
-⏱️ <b>RunTime</b>: <code>{runtime} Min</code></blockquote>
+⭐ <b>Rating</b>: <code>{rating} / 10</code>
+🌐 <b>Languages</b>: {languages}
+⏱️ <b>Runtime</b>: <code>{runtime}</code></blockquote>
 
 🗣️ <b>Requested by</b>: {mention}
-⚡ <b>Powered by</b>: <b>{group_title}</b>"""
+⚡ <b>Powered by</b>: <a href="https://t.me/tamilmoviesdownloadtorrent"><b>Tamil Movies Download</b></a>"""
 
-    FILE_CAPTION = """📁 <b>{file_name}</b>
+    FILE_CAPTION = """📁 <b><a href="https://t.me/tamilmoviesdownloadtorrent">{file_name}</a></b>
 
 🔊 <b>Audio:</b> <code>{audio}</code>
+⚜️ <b>Powered By:</b> <a href="https://t.me/tamilmoviesdownloadtorrent">Tamil Movies Download</a>
 
-<blockquote>⚠️ <i>Please click the ✖️ Close button below once you have saved or downloaded this file!</i></blockquote>"""
+<blockquote>⚠️ <i>Click ✖️ Close below once you have saved or forwarded this file!</i></blockquote>"""
 
     WELCOME_TEXT = """👋 <b>Hello {mention},</b>
 
-<blockquote>✨ Welcome to <b>{title}</b>! We are glad to have you here. Type any movie or series name below to get instant download links! 💞</blockquote>"""
+<blockquote>✨ Welcome to <b>{title}</b>! Type any movie or series name below to get instant download &amp; streaming links. 🎬</blockquote>"""
 
     HELP_TXT = """👋 <b>Hello {},</b>
 
-<blockquote>✨ I am a high-performance Auto Filter & Link Shortener Bot designed to deliver instant movie & series files!</blockquote>
+<blockquote>✨ Welcome to <b><a href="https://t.me/tamilmoviesdownloadtorrent">Tamil Movies Download</a></b> — your instant Movie &amp; Series delivery bot!</blockquote>
 
-<b>🌟 Key Features & Capabilities:</b>
-• 🔍 <b>Auto-Filter</b>: Type any movie/series name directly in PM or any connected group!
-• ⚡ <b>Stream & Download</b>: Fast online streaming & direct cloud download links.
-• 🔖 <b>Watchlist & Favorites</b>: Save files instantly with dedicated inline buttons.
-• 🎯 <b>Smart Search</b>: Advanced Season & Episode filters with quality & language selectors.
+<b>🌟 Key Features:</b>
+• 🔍 <b>Smart Auto-Filter</b> — Search by title, year, or audio language (e.g. <code>Title Tamil</code>).
+• ⚡ <b>Stream &amp; Fast Download</b> — Watch online or download directly at high speed.
+• 🔖 <b>Watchlist &amp; Favorites</b> — Save titles with one tap for later.
+• 🎯 <b>Precision Filters</b> — Filter by Audio Language, Quality, Season &amp; Episode.
 
-<i>Explore all commands using the buttons below! 👇</i>"""
+<i>Explore all commands using the buttons below 👇</i>"""
 
     ADMIN_COMMAND_TXT = """🛡️ <b>Admin Commands Panel</b>
 
-<blockquote><b>⚙️ System & DB</b>
-• 📊 /stats - Check system status
-• 🔄 /restart - Reboot bot cleanly
-• 🛠️ /repair_mode - Maintenance mode
-• 🗳️ /index - Index channel files
-• 📑 /index_channels - Indexed channels
-• 🗑️ /delete - Delete files by query
-• 💥 /delete_all - Wipe indexed DB
-• 🌌 /set_video_cover - Set the photo to the video files
-• 🗑 /del_video_cover - To remove the video cover
+<blockquote><b>⚙️ System &amp; Database</b>
+• 📊 /stats — Check system diagnostics
+• 🔄 /restart — Reboot bot cleanly
+• 🛠️ /repair_mode — Toggle maintenance mode
+• 🗳️ /index — Index channel files
+• 📑 /index_channels — List indexed channels
+• 🗑️ /delete — Delete files by query
+• 💥 /delete_all — Wipe indexed DB
+• 🌌 /set_video_cover — Set video cover photo
+• 🗑️ /del_video_cover — Remove video cover
 
-<b>📢 Broadcast & Groups</b>
-• 📢 /broadcast - PM broadcast
-• 📣 /grp_broadcast - Group broadcast
-• 📌 /pin_broadcast - Pinned PM broadcast
-• 📍 /pin_grp_broadcast - Pinned group broadcast
-• 👥 /users - PM users stats
-• 📁 /chats - Group chats stats
-• 🚪 /leave - Leave group chat
-• 🔗 /invite_link - Create invite link
+<b>📢 Broadcast &amp; Groups</b>
+• 📢 /broadcast — PM broadcast
+• 📣 /grp_broadcast — Group broadcast
+• 📌 /pin_broadcast — Pinned PM broadcast
+• 📍 /pin_grp_broadcast — Pinned group broadcast
+• 👥 /users — PM users stats
+• 📁 /chats — Group chats stats
+• 🚪 /leave — Leave group chat
+• 🔗 /invite_link — Create invite link
 
-<b>💎 VIP Premium & FSub</b>
-• 👑 /add_prm - Grant VIP status
-• 🚫 /rm_prm - Revoke VIP status
-• 🛡️ /set_fsub - Force-Sub channels
-• 🔔 /set_req_fsub - Request FSub channel</blockquote>"""
+<b>💎 VIP Premium &amp; FSub</b>
+• 👑 /add_prm — Grant VIP status
+• 🚫 /rm_prm — Revoke VIP status
+• 🛡️ /set_fsub — Force-Sub channels
+• 🔔 /set_req_fsub — Request FSub channel</blockquote>"""
     
-    PLAN_TXT = """💎 <b>Upgrade To Nova Premium</b>
+    PLAN_TXT = """💎 <b>Upgrade to Tamil Movies Download VIP</b>
 
-<blockquote>Unlock exclusive VIP benefits and experience lightning-fast, ad-free file delivery without limits!</blockquote>
+<blockquote>Unlock ad-free, instant direct file delivery and high-speed cloud streaming without limits!</blockquote>
 
-<b>🔥 Exclusive Premium Features:</b>
-• 🚫 <b>100% Ad-Free Experience</b> (No shortlink redirects)
-• ⚡ <b>Instant Watch & Download</b> (Stream online or fast direct download)
-• 🔓 <b>No Force-Subscribe Required</b> (Skip channel joins)
-• 🔖 <b>Unlimited Watchlist & Favorites</b>
-• 💬 <b>Priority 24/7 Admin Support</b>
+<b>🔥 VIP Benefits:</b>
+• 🚫 <b>100% Ad-Free</b> — No shortlink redirects or verification gates
+• ⚡ <b>Instant Watch &amp; Download</b> — Direct cloud streaming &amp; fast links
+• 🔓 <b>Bypass Force-Sub</b> — No channel join prompts
+• 🔖 <b>Unlimited Watchlist &amp; Favorites</b>
+• 💬 <b>Priority Request Fulfillment</b>
 
-<b>🏷️ Available Subscription Tiers:</b>
+<b>🏷️ Available Plans:</b>
 <blockquote>{}</blockquote>
 
-💬 <b>Ready to Upgrade?</b> Contact our support: @{}"""
+💳 <b>Tap "Activate Plan" below to pay via UPI &amp; upload your slip, or contact:</b> @{}"""
 
-    USER_COMMAND_TXT = """👤 <b>Bot User Commands Panel</b>
+    USER_COMMAND_TXT = """👤 <b>User Commands Panel</b>
 
-<blockquote><b>🎬 Search & Files</b>
-• 🚀 /start - Check if bot is alive & active
-• 🔖 /watchlist - View your saved Watchlist files
-• ❤️ /favorites - View your saved Favorite files
-• 📝 /request - Request a new movie or TV series
-• 📥 /download - Download videos from YouTube, TikTok, FB & Insta
+<blockquote><b>🎬 Search &amp; Library</b>
+• 🚀 /start — Check if bot is active
+• 🔖 /watchlist — View your saved Watchlist
+• ❤️ /favorites — View your saved Favorites
+• 📝 /request — Request a movie or TV series
+• 📥 /download — Download videos from YouTube, IG, FB &amp; TikTok
 
-<b>⚙️ Settings & Group Control</b>
-• ⚙️ /settings - Customize group filter preferences
-• 🔗 /connect - Manage group settings from PM
-• 🆔 /id - Check current group or channel ID
+<b>⚙️ Group &amp; Settings</b>
+• ⚙️ /settings — Customize group filter preferences
+• 🔗 /connect — Manage group settings from PM
+• 🆔 /id — Check current chat or user ID
 
-<b>💎 Premium & Utilities</b>
-• 💎 /plan - View available premium subscription tiers
-• 👑 /myplan - Check your active premium status & expiry
-• 🖼️ /img_2_link - Upload an image to cloud & get URL</blockquote>"""
+<b>💎 VIP &amp; Utilities</b>
+• 💎 /plan — View VIP subscription plans
+• 👑 /myplan — Check your active VIP status
+• 🖼️ /img_2_link — Upload an image &amp; get a direct URL</blockquote>"""
     
-    SOURCE_TXT = """📂 <b>Open Source Repository</b>
+    SOURCE_TXT = """📂 <b>Tamil Movies Download</b>
 
-<blockquote>🛠️ <b>Project</b>: Nova Auto Filter Bot
-🔗 <b>Repository</b>: <a href="https://github.com/xHansaka-Anuhas/Nova-Filter-Bot">GitHub Repo</a>
-🧑‍💻 <b>Lead Developer</b>: @Hansaka_Anuhas</blockquote>"""
+<blockquote>🎬 <b>Official Channel</b>: <a href="https://t.me/tamilmoviesdownloadtorrent">Tamil Movies Download</a>
+🛠️ <b>Maintained By</b>: @tamilmoviesdownloadtorrent</blockquote>"""
 
 
     NEW_ADDED_TEMPLATE = """✅ <b>New Content Added</b>
@@ -177,6 +179,6 @@ class script(object):
 <blockquote>🏷️ <b>Title</b>: <a href="{url}">{title}</a>
 🎭 <b>Genres</b>: {genres}
 📆 <b>Year</b>: {year}
-🌟 <b>Rating</b>: <code>{rating} / 10</code>
-☀️ <b>Languages</b>: {languages}
-⏱️ <b>RunTime</b>: <code>{runtime} Min</code></blockquote>"""
+⭐ <b>Rating</b>: <code>{rating} / 10</code>
+🌐 <b>Languages</b>: {languages}
+⏱️ <b>Runtime</b>: <code>{runtime}</code></blockquote>"""

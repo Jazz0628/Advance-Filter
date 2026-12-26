@@ -11,34 +11,33 @@ webapp_template = """
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Nova Filter Bot</title>
-    <meta name="description" content="Browse trending movies and TV shows. Find and download files instantly.">
+    <title>{{BRAND_NAME}} — Stream &amp; Download</title>
+    <meta name="description" content="{{BRAND_NAME}} — Browse trending movies and TV shows. Find, stream, and download files instantly.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            --bg: #0a0a0f;
-            --bg2: #111118;
-            --card: #16161f;
-            --card2: #1e1e2a;
-            --border: rgba(255,255,255,0.07);
+            --bg: #141414;
+            --bg2: #0b0b0b;
+            --card: #181818;
+            --card2: #242424;
+            --border: rgba(255,255,255,0.09);
             --accent: #e50914;
+            --accent-hover: #f6121d;
             --accent2: #ff6b35;
-            --gold: #f5c518;
+            --gold: #46d369;
+            --star: #f5c518;
             --text: #ffffff;
-            --text2: #b0b0c0;
-            --text3: #666680;
-            --glass: rgba(10,10,20,0.85);
-            --radius: 12px;
-            --radius-sm: 8px;
+            --text2: #d2d2d2;
+            --text3: #8c8c8c;
+            --radius: 10px;
+            --radius-sm: 6px;
         }
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
         html { scroll-behavior: smooth; }
-
         body {
-            font-family: 'Outfit', sans-serif;
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
             background: var(--bg);
             color: var(--text);
             min-height: 100vh;
@@ -46,44 +45,85 @@ webapp_template = """
             -webkit-font-smoothing: antialiased;
         }
 
-        /* ── NAVBAR ── */
+        /* ── NETFLIX NAVBAR ── */
         .navbar {
             position: fixed; top: 0; left: 0; right: 0; z-index: 100;
             display: flex; align-items: center; justify-content: space-between;
-            padding: env(safe-area-inset-top, 0px) 20px 0; height: calc(60px + env(safe-area-inset-top, 0px));
-            background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, transparent 100%);
-            transition: background 0.3s;
+            padding: env(safe-area-inset-top, 0px) 18px 0;
+            height: calc(62px + env(safe-area-inset-top, 0px));
+            background: linear-gradient(180deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.45) 60%, transparent 100%);
+            transition: background 0.35s ease, border-color 0.35s ease;
         }
-        .navbar.solid { background: var(--bg); border-bottom: 1px solid var(--border); }
+        .navbar.solid {
+            background: rgba(20, 20, 20, 0.96);
+            backdrop-filter: blur(18px);
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .nav-brand {
+            display: flex; align-items: center; gap: 9px; text-decoration: none; min-width: 0;
+        }
+        .brand-mark {
+            width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0;
+            background: linear-gradient(135deg, #e50914 0%, #b20710 100%);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-size: 16px; color: #fff;
+            box-shadow: 0 4px 14px rgba(229, 9, 20, 0.45);
+            letter-spacing: -0.5px;
+        }
         .nav-logo {
-            font-size: 18px; font-weight: 900; letter-spacing: -0.3px;
-            background: linear-gradient(135deg, #fff 0%, var(--accent) 60%, var(--accent2) 100%);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-            white-space: nowrap;
+            font-size: 16px; font-weight: 800; letter-spacing: -0.3px;
+            color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .nav-right { display: flex; align-items: center; gap: 6px; }
-        .nav-search-toggle {
-            background: none; border: none; color: var(--text2); cursor: pointer;
-            width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;
-            border-radius: 50%; transition: background 0.2s, color 0.2s;
+        .nav-tabs {
+            display: none; align-items: center; gap: 6px; margin-left: 8px;
         }
-        .nav-search-toggle:hover { background: var(--card2); color: #fff; }
+        .nav-tab {
+            background: transparent; border: none; color: var(--text2);
+            font-family: inherit; font-size: 13px; font-weight: 600;
+            padding: 6px 12px; border-radius: 20px; cursor: pointer;
+            transition: color 0.2s, background 0.2s;
+        }
+        .nav-tab:hover { color: #fff; }
+        .nav-tab.active { color: #fff; background: rgba(255,255,255,0.12); }
+
+        .nav-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .nav-icon-btn {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.08);
+            color: #fff; cursor: pointer; text-decoration: none;
+            width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; transition: background 0.2s, transform 0.15s;
+        }
+        .nav-icon-btn:hover { background: rgba(255,255,255,0.18); transform: scale(1.05); }
+
+        /* ── MOBILE CATEGORY PILLS ── */
+        .category-bar {
+            display: flex; align-items: center; gap: 8px;
+            padding: 12px 18px 4px;
+            overflow-x: auto; scrollbar-width: none;
+        }
+        .category-bar::-webkit-scrollbar { display: none; }
+        .cat-pill {
+            background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+            color: var(--text2); font-family: inherit; font-size: 12px; font-weight: 600;
+            padding: 7px 14px; border-radius: 20px; cursor: pointer; white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .cat-pill:hover { background: rgba(255,255,255,0.14); color: #fff; }
+        .cat-pill.active { background: #fff; color: #000; border-color: #fff; }
 
         /* ── SEARCH OVERLAY ── */
         .search-overlay {
             position: fixed; inset: 0; z-index: 200;
-            background: rgba(10,10,15,0.95); backdrop-filter: blur(32px);
+            background: rgba(14,14,14,0.97); backdrop-filter: blur(28px);
             display: flex; flex-direction: column;
             opacity: 0; visibility: hidden;
-            transition: opacity 0.3s ease, visibility 0.3s ease;
-            padding: 0;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
         }
         .search-overlay.open { opacity: 1; visibility: visible; }
-        /* Top bar: search input + cancel button side-by-side */
         .search-top-bar {
             display: flex; align-items: center; gap: 10px;
-            /* Use safe-area fallback; in Telegram add extra top space */
-            padding: calc(52px + env(safe-area-inset-top, 0px)) 16px 12px;
+            padding: calc(52px + env(safe-area-inset-top, 0px)) 16px 14px;
             flex-shrink: 0;
         }
         .search-field-wrap {
@@ -94,459 +134,434 @@ webapp_template = """
             transition: border-color 0.25s, box-shadow 0.25s;
         }
         .search-field-wrap:focus-within {
-            border-color: rgba(229, 9, 20, 0.4);
-            box-shadow: 0 0 14px rgba(229, 9, 20, 0.25);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.2);
         }
         .search-field-wrap svg { color: var(--text3); flex-shrink: 0; }
         .search-field {
             flex: 1; background: none; border: none; outline: none;
-            color: #fff; font-family: 'Outfit', sans-serif; font-size: 16px;
-            padding: 14px 0; min-width: 0;
+            color: #fff; font-family: inherit; font-size: 15px;
+            padding: 13px 0; min-width: 0;
         }
         .search-field::placeholder { color: var(--text3); }
         .search-close {
-            background: none; border: none; color: var(--accent); cursor: pointer;
-            font-size: 15px; font-weight: 700; white-space: nowrap;
-            padding: 8px 4px; flex-shrink: 0;
-            transition: opacity 0.2s, transform 0.15s;
+            background: none; border: none; color: #fff; cursor: pointer;
+            font-size: 14px; font-weight: 700; white-space: nowrap;
+            padding: 8px 6px; flex-shrink: 0; opacity: 0.85;
         }
-        .search-close:hover { opacity: 0.8; }
-        .search-close:active { transform: scale(0.96); }
-
-        /* Search meta bar */
-        .search-meta-bar {
-            padding: 0 16px 12px; flex-shrink: 0;
-            font-size: 12px; color: var(--text3); letter-spacing: 0.2px;
-        }
-        .search-meta-bar b { color: var(--text2); }
-
-        /* Premium search results grid (3 columns on mobile) */
+        .search-close:hover { opacity: 1; color: var(--accent); }
+        .search-meta-bar { padding: 0 16px 12px; flex-shrink: 0; font-size: 12px; color: var(--text3); }
+        .search-meta-bar b { color: #fff; }
         .search-results-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            display: grid; grid-template-columns: repeat(3, 1fr);
             gap: 12px; overflow-y: auto; flex: 1;
             padding: 0 16px 60px; align-content: start;
         }
-
-        /* Override poster card styles when inside search grid to make them fluid */
-        .search-results-grid .poster-card {
-            width: 100%;
-            margin: 0 !important; /* Reset horizontal scroll margin spacing */
-        }
+        .search-results-grid .poster-card { width: 100%; margin: 0 !important; }
         .search-results-grid .poster-img-wrap {
-            width: 100%;
-            height: 0;
-            padding-bottom: 150%; /* Strict 2:3 portrait aspect ratio */
-            position: relative;
-            border-radius: var(--radius-sm);
-            overflow: hidden;
+            width: 100%; height: 0; padding-bottom: 150%; position: relative;
+            border-radius: var(--radius-sm); overflow: hidden;
         }
         .search-results-grid .poster-img-wrap img,
         .search-results-grid .poster-img-wrap .poster-placeholder {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
+            position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
         }
-
         .search-hint {
             text-align: center; color: var(--text3); font-size: 14px;
             padding: 60px 20px; grid-column: 1 / -1;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
         }
-        .search-hint svg { display: block; margin: 0 auto 16px; opacity: 0.25; }
+        .search-hint svg { display: block; margin: 0 auto 14px; opacity: 0.3; }
 
-        /* ── HERO ── */
+        /* ── NETFLIX HERO BILLBOARD ── */
         .hero {
             position: relative; width: 100%;
-            /* tall enough to show behind navbar + full content */
-            height: calc(75vw + 60px); max-height: 560px; min-height: 400px;
-            overflow: hidden; margin-top: 0;
+            height: calc(82vw + 60px); max-height: 600px; min-height: 430px;
+            overflow: hidden;
         }
         .hero-bg {
             position: absolute; inset: 0;
-            background-size: cover; background-position: center top;
-            transition: opacity 1s ease;
+            background-size: cover; background-position: center 20%;
+            transition: opacity 0.8s ease, transform 6s ease;
+            transform: scale(1.03);
         }
         .hero-gradient {
             position: absolute; inset: 0;
             background: linear-gradient(
                 0deg,
                 var(--bg) 0%,
-                rgba(10,10,15,0.7) 40%,
-                rgba(10,10,15,0.2) 70%,
-                rgba(10,10,15,0.5) 100%
+                rgba(20,20,20,0.82) 32%,
+                rgba(20,20,20,0.22) 65%,
+                rgba(0,0,0,0.6) 100%
             );
         }
         .hero-gradient-side {
             position: absolute; inset: 0;
-            background: linear-gradient(90deg, rgba(10,10,15,0.8) 0%, transparent 50%);
+            background: linear-gradient(90deg, rgba(20,20,20,0.92) 0%, rgba(20,20,20,0.45) 45%, transparent 75%);
         }
         .hero-content {
             position: absolute; bottom: 0; left: 0; right: 0;
-            padding: 0 20px 32px;
+            padding: 0 18px 28px;
         }
-        .hero-badge {
-            display: inline-flex; align-items: center; gap: 5px;
+        .hero-brand-line {
+            display: inline-flex; align-items: center; gap: 7px;
+            font-size: 11px; font-weight: 800; letter-spacing: 2px;
+            text-transform: uppercase; color: var(--text2); margin-bottom: 8px;
+        }
+        .hero-n-badge {
             background: var(--accent); color: #fff;
-            font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
-            padding: 3px 10px; border-radius: 3px; text-transform: uppercase;
-            margin-bottom: 10px;
+            padding: 2px 6px; border-radius: 3px; font-size: 10px; letter-spacing: 1px;
         }
         .hero-title {
-            font-size: clamp(22px, 6vw, 38px); font-weight: 800;
-            line-height: 1.1; letter-spacing: -0.5px;
-            text-shadow: 0 2px 20px rgba(0,0,0,0.8);
-            margin-bottom: 8px;
-            max-width: 75%;
+            font-size: clamp(24px, 6.5vw, 48px); font-weight: 900;
+            line-height: 1.06; letter-spacing: -0.6px;
+            text-shadow: 0 4px 24px rgba(0,0,0,0.85);
+            margin-bottom: 10px; max-width: 85%;
         }
         .hero-meta {
-            display: flex; align-items: center; gap: 10px;
-            font-size: 13px; color: var(--text2); margin-bottom: 16px;
+            display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+            font-size: 13px; color: var(--text2); margin-bottom: 10px; font-weight: 600;
         }
-        .hero-meta .rating { color: var(--gold); font-weight: 700; }
+        .hero-match { color: var(--gold); font-weight: 800; }
+        .hero-hd {
+            border: 1px solid rgba(255,255,255,0.4); border-radius: 3px;
+            padding: 1px 5px; font-size: 10px; font-weight: 700; color: var(--text2);
+        }
         .hero-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text3); }
         .hero-overview {
-            font-size: 13px; color: var(--text2); line-height: 1.5;
-            max-width: 75%; display: -webkit-box;
+            font-size: 13px; color: var(--text2); line-height: 1.48;
+            max-width: 85%; display: -webkit-box;
             -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-            margin-bottom: 16px;
+            margin-bottom: 16px; text-shadow: 0 1px 8px rgba(0,0,0,0.8);
         }
+        .hero-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
         .hero-btn {
             display: inline-flex; align-items: center; gap: 8px;
-            background: var(--accent); color: #fff;
-            padding: 12px 26px; border-radius: var(--radius);
-            font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 700;
+            background: #ffffff; color: #000000;
+            padding: 10px 22px; border-radius: var(--radius-sm);
+            font-family: inherit; font-size: 14px; font-weight: 800;
             border: none; cursor: pointer;
-            transition: background 0.25s, transform 0.15s, box-shadow 0.25s;
-            text-transform: uppercase; letter-spacing: 0.5px;
-            box-shadow: 0 4px 14px rgba(229, 9, 20, 0.3);
+            transition: background 0.2s, transform 0.15s;
         }
-        .hero-btn:hover { background: #ff0f1b; box-shadow: 0 6px 20px rgba(229, 9, 20, 0.45); }
+        .hero-btn:hover { background: rgba(255,255,255,0.85); }
         .hero-btn:active { transform: scale(0.97); }
-        .hero-dots {
-            display: flex; gap: 6px; margin-top: 16px;
+        .hero-btn-sec {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(109, 109, 110, 0.7); color: #fff;
+            backdrop-filter: blur(8px);
+            padding: 10px 18px; border-radius: var(--radius-sm);
+            font-family: inherit; font-size: 14px; font-weight: 700;
+            border: none; cursor: pointer; text-decoration: none;
+            transition: background 0.2s, transform 0.15s;
         }
+        .hero-btn-sec:hover { background: rgba(109, 109, 110, 0.45); }
+        .hero-dots { display: flex; gap: 6px; margin-top: 16px; }
         .hero-dot {
-            width: 24px; height: 3px; border-radius: 2px;
-            background: rgba(255,255,255,0.25); cursor: pointer;
+            width: 18px; height: 3px; border-radius: 2px;
+            background: rgba(255,255,255,0.28); cursor: pointer;
             transition: background 0.3s, width 0.3s;
         }
-        .hero-dot.active { background: var(--accent); width: 36px; }
+        .hero-dot.active { background: var(--accent); width: 32px; }
 
-        /* ── MAIN CONTENT ── */
-        .main { padding: 0 0 20px; }
-
-        /* ── ROWS ── */
-        .row-section { margin-bottom: 32px; }
+        /* ── MAIN CONTENT & ROWS ── */
+        .main { padding: 4px 0 24px; }
+        .row-section { margin-bottom: 28px; }
+        .row-section.hidden { display: none; }
         .row-header {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 0 20px; margin-bottom: 14px;
+            padding: 0 18px; margin-bottom: 10px;
         }
         .row-title {
-            font-size: 17px; font-weight: 700; letter-spacing: -0.2px;
-            color: #fff;
+            font-size: 17px; font-weight: 800; letter-spacing: -0.2px; color: #e5e5e5;
+            display: flex; align-items: center; gap: 8px;
         }
-        .row-title span {
+        .row-title-bar {
             display: inline-block; width: 4px; height: 16px;
-            background: var(--accent); border-radius: 2px; margin-right: 8px;
-            vertical-align: middle;
+            background: var(--accent); border-radius: 2px;
         }
-        .row-see-all {
-            font-size: 12px; color: var(--text3); cursor: pointer;
-            font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
-        }
-        /* PC: show thin custom scrollbar, mobile: hide */
         .poster-scroll {
-            display: flex; gap: 12px; overflow-x: auto;
-            padding: 12px 16px 20px;
-            scroll-snap-type: x mandatory;
-            scroll-padding: 0 16px;
-            cursor: grab;
-            scrollbar-width: thin;
+            display: flex; gap: 10px; overflow-x: auto;
+            padding: 8px 18px 16px;
+            scroll-snap-type: x mandatory; scroll-padding: 0 18px;
+            cursor: grab; scrollbar-width: thin;
             scrollbar-color: rgba(229,9,20,0.4) transparent;
         }
         .poster-scroll:active { cursor: grabbing; }
         .poster-scroll::-webkit-scrollbar { height: 4px; }
-        .poster-scroll::-webkit-scrollbar-track { background: transparent; }
         .poster-scroll::-webkit-scrollbar-thumb { background: rgba(229,9,20,0.4); border-radius: 2px; }
         @media (pointer: coarse) {
             .poster-scroll { scrollbar-width: none; }
             .poster-scroll::-webkit-scrollbar { display: none; }
         }
 
+        /* ── TOP 10 RANKED CARDS ── */
+        .top10-card {
+            flex-shrink: 0; display: flex; align-items: flex-end;
+            cursor: pointer; scroll-snap-align: start;
+            transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+            padding-left: 2px;
+        }
+        .top10-card:hover { transform: scale(1.04); z-index: 5; }
+        .top10-rank {
+            font-size: 96px; font-weight: 900; line-height: 0.78;
+            letter-spacing: -6px; color: #141414;
+            -webkit-text-stroke: 2.5px #595959;
+            margin-right: -14px; z-index: 1; user-select: none;
+            font-family: 'Outfit', sans-serif;
+        }
+        .top10-poster-wrap {
+            width: 112px; height: 168px; border-radius: var(--radius-sm);
+            overflow: hidden; background: var(--card2); position: relative;
+            z-index: 2; border: 1px solid var(--border);
+            box-shadow: -6px 6px 18px rgba(0,0,0,0.65);
+        }
+        .top10-poster-wrap img { width: 100%; height: 100%; object-fit: cover; }
+
         /* ── POSTER CARD ── */
         .poster-card {
-            flex-shrink: 0; width: 120px; scroll-snap-align: start;
+            flex-shrink: 0; width: 118px; scroll-snap-align: start;
             cursor: pointer; position: relative;
-            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s ease;
+            transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
-        .poster-card:hover {
-            transform: translateY(-5px) scale(1.04);
-            z-index: 5;
-            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
-        }
+        .poster-card:hover { transform: translateY(-4px) scale(1.04); z-index: 5; }
         .poster-card:active { transform: scale(0.97); }
         .poster-img-wrap {
-            width: 120px; height: 178px; border-radius: var(--radius-sm);
+            width: 118px; height: 176px; border-radius: var(--radius-sm);
             overflow: hidden; background: var(--card2);
-            position: relative;
-            border: 1px solid var(--border);
-            transition: border-color 0.3s ease;
+            position: relative; border: 1px solid var(--border);
+            transition: border-color 0.25s, box-shadow 0.25s;
         }
         .poster-card:hover .poster-img-wrap {
-            border-color: rgba(229, 9, 20, 0.4);
+            border-color: rgba(255, 255, 255, 0.35);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
         }
-        .poster-img {
-            width: 100%; height: 100%; object-fit: cover;
-            transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
-        }
-        .poster-card:hover .poster-img {
-            transform: scale(1.06);
-        }
+        .poster-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+        .poster-card:hover .poster-img { transform: scale(1.05); }
         .poster-placeholder {
             width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-            background: linear-gradient(135deg, #1e1e2f 0%, #11111d 100%);
-            border: 1px solid rgba(255, 255, 255, 0.03);
-            color: var(--text3); font-size: 30px;
-            border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, #222 0%, #141414 100%);
+            color: var(--text3); font-size: 28px;
         }
         .poster-rating {
             position: absolute; top: 6px; right: 6px;
-            background: rgba(0,0,0,0.8); backdrop-filter: blur(8px);
-            color: var(--gold); font-size: 10px; font-weight: 700;
+            background: rgba(0,0,0,0.82); backdrop-filter: blur(6px);
+            color: var(--star); font-size: 10px; font-weight: 700;
             padding: 2px 6px; border-radius: 4px;
             display: flex; align-items: center; gap: 3px;
         }
         .poster-type-badge {
             position: absolute; bottom: 6px; left: 6px;
-            background: rgba(0,0,0,0.75); backdrop-filter: blur(8px);
-            color: var(--text2); font-size: 9px; font-weight: 600;
-            padding: 2px 6px; border-radius: 3px; text-transform: uppercase; letter-spacing: 0.5px;
+            background: rgba(229, 9, 20, 0.9); color: #fff;
+            font-size: 9px; font-weight: 800; padding: 2px 6px;
+            border-radius: 3px; text-transform: uppercase; letter-spacing: 0.6px;
         }
         .poster-title {
-            font-size: 11px; font-weight: 600; color: var(--text2);
-            margin-top: 7px; line-height: 1.3;
-            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-            overflow: hidden;
+            font-size: 12px; font-weight: 600; color: var(--text2);
+            margin-top: 7px; line-height: 1.25;
+            display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
         }
         .poster-year { font-size: 10px; color: var(--text3); margin-top: 2px; }
 
-        /* ── FILE MODAL ── */
+        /* ── NETFLIX DETAIL MODAL ── */
         .modal-backdrop {
             position: fixed; inset: 0; z-index: 300;
-            background: rgba(0,0,0,0.88); backdrop-filter: blur(16px);
+            background: rgba(0,0,0,0.82); backdrop-filter: blur(12px);
             display: flex; align-items: flex-end; justify-content: center;
-            opacity: 0; visibility: hidden;
-            transition: opacity 0.3s, visibility 0.3s;
+            opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s;
         }
         .modal-backdrop.open { opacity: 1; visibility: visible; }
         .modal-sheet {
-            background: var(--card); border-radius: 20px 20px 0 0;
-            width: 100%; max-width: 600px; max-height: 85vh;
+            background: #181818; border-radius: 16px 16px 0 0;
+            width: 100%; max-width: 640px; max-height: 88vh;
             display: flex; flex-direction: column;
-            transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
-            overflow: hidden;
+            transform: translateY(100%); transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+            overflow: hidden; border: 1px solid var(--border); border-bottom: none;
         }
         .modal-backdrop.open .modal-sheet { transform: translateY(0); }
-        .modal-handle {
-            width: 36px; height: 4px; background: var(--text3);
-            border-radius: 2px; margin: 14px auto 0; flex-shrink: 0;
+        .modal-banner {
+            position: relative; width: 100%; height: 150px; flex-shrink: 0;
+            background-size: cover; background-position: center 25%; background-color: #222;
         }
-        .modal-header {
-            display: flex; align-items: flex-start; gap: 14px;
-            padding: 16px 20px; flex-shrink: 0;
-        }
-        .modal-poster {
-            width: 64px; height: 95px; border-radius: var(--radius-sm);
-            object-fit: cover; flex-shrink: 0; background: var(--card2);
-        }
-        .modal-poster-placeholder {
-            width: 64px; height: 95px; border-radius: var(--radius-sm);
-            background: var(--card2); display: flex; align-items: center;
-            justify-content: center; font-size: 24px; flex-shrink: 0;
-        }
-        .modal-info { flex: 1; min-width: 0; }
-        .modal-title {
-            font-size: 18px; font-weight: 800; line-height: 1.2;
-            margin-bottom: 5px; letter-spacing: -0.3px;
-        }
-        .modal-meta {
-            display: flex; align-items: center; gap: 8px;
-            font-size: 12px; color: var(--text2); margin-bottom: 8px;
-        }
-        .modal-meta .rating { color: var(--gold); font-weight: 700; }
-        .modal-overview {
-            font-size: 12px; color: var(--text3); line-height: 1.5;
-            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
-            overflow: hidden;
+        .modal-banner::after {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(180deg, rgba(24,24,24,0.15) 0%, #181818 100%);
         }
         .modal-close-btn {
-            width: 32px; height: 32px; flex-shrink: 0; background: var(--card2);
-            border: none; border-radius: 50%; cursor: pointer; color: var(--text2);
+            position: absolute; top: 12px; right: 12px; z-index: 5;
+            width: 34px; height: 34px; background: rgba(20,20,20,0.85);
+            border: 1px solid rgba(255,255,255,0.15); border-radius: 50%;
+            cursor: pointer; color: #fff;
             display: flex; align-items: center; justify-content: center;
-            transition: background 0.2s, color 0.2s, transform 0.2s;
+            transition: background 0.2s, transform 0.2s;
         }
-        .modal-close-btn:hover { background: var(--border); color: #fff; transform: rotate(90deg); }
+        .modal-close-btn:hover { background: var(--accent); transform: rotate(90deg); }
+        .modal-header {
+            display: flex; align-items: flex-start; gap: 14px;
+            padding: 0 20px 14px; margin-top: -42px; position: relative; z-index: 2; flex-shrink: 0;
+        }
+        .modal-poster {
+            width: 72px; height: 106px; border-radius: var(--radius-sm);
+            object-fit: cover; flex-shrink: 0; background: var(--card2);
+            border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+        }
+        .modal-poster-placeholder {
+            width: 72px; height: 106px; border-radius: var(--radius-sm);
+            background: var(--card2); display: flex; align-items: center;
+            justify-content: center; font-size: 26px; flex-shrink: 0;
+        }
+        .modal-info { flex: 1; min-width: 0; padding-top: 22px; }
+        .modal-title { font-size: 19px; font-weight: 800; line-height: 1.2; margin-bottom: 6px; }
+        .modal-meta {
+            display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+            font-size: 12px; color: var(--text2); margin-bottom: 8px;
+        }
+        .modal-meta .rating { color: var(--star); font-weight: 700; }
+        .modal-genres { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .genre-pill {
+            background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+            color: var(--text2); font-size: 10px; font-weight: 600;
+            padding: 3px 9px; border-radius: 20px;
+        }
+        .modal-overview {
+            font-size: 12.5px; color: var(--text3); line-height: 1.5;
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+        }
         .modal-divider { height: 1px; background: var(--border); flex-shrink: 0; }
         .modal-files-label {
-            padding: 14px 20px 10px; font-size: 12px; font-weight: 700;
-            color: var(--text3); text-transform: uppercase; letter-spacing: 1px;
-            flex-shrink: 0;
+            padding: 12px 20px 8px; font-size: 11px; font-weight: 800;
+            color: var(--text3); text-transform: uppercase; letter-spacing: 1.2px; flex-shrink: 0;
         }
-        .modal-files {
-            overflow-y: auto; flex: 1; padding: 0 12px 20px;
-        }
+        .modal-files { overflow-y: auto; flex: 1; padding: 0 14px 22px; }
         .file-item {
             display: flex; align-items: center; gap: 12px;
-            padding: 14px 12px; border-radius: var(--radius);
+            padding: 12px; border-radius: var(--radius);
             cursor: pointer; transition: background 0.2s, transform 0.1s;
-            border-bottom: 1px solid var(--border);
-            margin-bottom: 4px;
+            border: 1px solid transparent; margin-bottom: 6px; background: rgba(255,255,255,0.02);
         }
-        .file-item:last-child { border-bottom: none; }
-        .file-item:hover { background: var(--card2); transform: translateX(2px); }
-        .file-item:active { background: rgba(229,9,20,0.1); transform: scale(0.99); }
-        
-        /* Genre pills in modal */
-        .modal-genres {
-            display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0;
-        }
-        .genre-pill {
-            background: rgba(255,255,255,0.04); border: 1px solid var(--border);
-            color: var(--text2); font-size: 10px; font-weight: 600;
-            padding: 3px 8px; border-radius: 20px;
-            letter-spacing: 0.2px;
-        }
+        .file-item:hover { background: var(--card2); border-color: var(--border); }
+        .file-item:active { transform: scale(0.99); }
         .file-icon {
             width: 38px; height: 38px; border-radius: var(--radius-sm);
-            background: linear-gradient(135deg, var(--accent), var(--accent2));
-            display: flex; align-items: center; justify-content: center;
-            flex-shrink: 0;
+            background: linear-gradient(135deg, var(--accent), #b20710);
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
         }
         .file-item-info { flex: 1; min-width: 0; }
         .file-item-name {
             font-size: 13px; font-weight: 600; color: #fff;
             display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-            overflow: hidden; line-height: 1.4; margin-bottom: 3px;
+            overflow: hidden; line-height: 1.38; margin-bottom: 5px;
         }
-        .file-item-size { font-size: 11px; color: var(--text3); font-weight: 500; }
+        .file-item-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+        .file-badge {
+            font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 4px;
+            background: rgba(255,255,255,0.07); color: var(--text2);
+        }
+        .file-badge-audio {
+            background: rgba(70, 211, 105, 0.14); color: #46d369;
+            border: 1px solid rgba(70, 211, 105, 0.25);
+        }
         .file-item-get {
-            width: 30px; height: 30px; flex-shrink: 0;
-            background: rgba(229,9,20,0.15); border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            color: var(--accent);
+            width: 32px; height: 32px; flex-shrink: 0;
+            background: rgba(229,9,20,0.16); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; color: var(--accent);
         }
-        .modal-loading {
-            text-align: center; padding: 40px 20px; color: var(--text3);
-            font-size: 14px;
-        }
-        .modal-empty {
-            text-align: center; padding: 40px 20px;
-        }
-        .modal-empty-icon { font-size: 40px; margin-bottom: 12px; }
+        .modal-loading { text-align: center; padding: 36px 20px; color: var(--text3); font-size: 14px; }
+        .modal-empty { text-align: center; padding: 34px 20px; }
+        .modal-empty-icon { font-size: 38px; margin-bottom: 10px; }
         .modal-empty-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
-        .modal-empty-sub { font-size: 13px; color: var(--text3); line-height: 1.5; }
+        .modal-empty-sub { font-size: 13px; color: var(--text3); line-height: 1.5; margin-bottom: 16px; }
+        .req-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: var(--accent); color: #fff; text-decoration: none;
+            padding: 9px 18px; border-radius: var(--radius-sm);
+            font-size: 13px; font-weight: 700;
+        }
 
         /* ── REPAIR OVERLAY ── */
         .repair-overlay {
-            position: fixed; inset: 0; z-index: 500;
-            background: var(--bg);
+            position: fixed; inset: 0; z-index: 500; background: var(--bg);
             display: none; align-items: center; justify-content: center;
             flex-direction: column; text-align: center; padding: 40px 30px;
         }
         .repair-overlay.show { display: flex; }
-        .repair-icon { font-size: 72px; margin-bottom: 24px; }
-        .repair-title { font-size: 26px; font-weight: 800; margin-bottom: 10px; }
-        .repair-sub { font-size: 15px; color: var(--text2); line-height: 1.6; max-width: 320px; }
+        .repair-icon { font-size: 68px; margin-bottom: 20px; }
+        .repair-title { font-size: 24px; font-weight: 800; margin-bottom: 10px; }
+        .repair-sub { font-size: 14px; color: var(--text2); line-height: 1.6; max-width: 320px; }
 
-        /* ── SKELETON ── */
-        .skel { background: linear-gradient(90deg, var(--card) 25%, var(--card2) 50%, var(--card) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: var(--radius-sm); }
+        /* ── SKELETON & SPINNER ── */
+        .skel {
+            background: linear-gradient(90deg, var(--card) 25%, var(--card2) 50%, var(--card) 75%);
+            background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: var(--radius-sm);
+        }
         @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
-        .skel-poster { width: 120px; height: 178px; border-radius: var(--radius-sm); flex-shrink: 0; }
-        .skel-text { height: 12px; border-radius: 6px; margin-top: 8px; }
-
-        /* ── SPINNER ── */
+        .skel-poster { width: 118px; height: 176px; flex-shrink: 0; }
         .spinner {
             width: 28px; height: 28px; border: 3px solid var(--border);
             border-top-color: var(--accent); border-radius: 50%;
             animation: spin 0.7s linear infinite; margin: 0 auto 12px;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
-
-        /* ── FADE ANIMATIONS ── */
-        @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
-        .fade-up { animation: fadeUp 0.4s ease both; }
+        @keyframes fadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+        .fade-up { animation: fadeUp 0.35s ease both; }
 
         /* ── TOAST ── */
         .toast {
             position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
-            background: var(--card2); border: 1px solid var(--border);
+            background: #242424; border: 1px solid var(--border);
             color: #fff; font-size: 13px; font-weight: 600;
             padding: 10px 20px; border-radius: 20px;
-            opacity: 0; transition: opacity 0.3s, transform 0.3s; z-index: 999;
-            white-space: nowrap;
+            opacity: 0; transition: opacity 0.25s, transform 0.25s; z-index: 999; white-space: nowrap;
         }
         .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
         /* ── FOOTER ── */
         .site-footer {
-            background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 100%);
-            border-top: 1px solid var(--border);
-            padding: 36px 24px 40px;
-            text-align: center;
-            margin-top: 10px;
+            background: var(--bg2); border-top: 1px solid var(--border);
+            padding: 36px 20px 42px; text-align: center; margin-top: 12px;
         }
         .footer-logo {
-            font-size: 20px; font-weight: 900; letter-spacing: -0.3px;
-            background: linear-gradient(135deg, #fff 0%, var(--accent) 60%, var(--accent2) 100%);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-            display: inline-block; margin-bottom: 8px;
+            font-size: 19px; font-weight: 900; letter-spacing: -0.3px; color: #fff;
+            display: inline-block; margin-bottom: 6px;
         }
-        .footer-tagline {
-            font-size: 12px; color: var(--text3); margin-bottom: 20px; letter-spacing: 0.3px;
-        }
+        .footer-logo span { color: var(--accent); }
+        .footer-tagline { font-size: 12px; color: var(--text3); margin-bottom: 18px; }
         .footer-links {
             display: flex; align-items: center; justify-content: center;
-            gap: 20px; margin-bottom: 20px; flex-wrap: wrap;
+            gap: 18px; margin-bottom: 18px; flex-wrap: wrap;
         }
         .footer-link {
-            font-size: 12px; color: var(--text2); text-decoration: none; font-weight: 600;
-            letter-spacing: 0.3px; transition: color 0.2s;
+            font-size: 12.5px; color: var(--text2); text-decoration: none; font-weight: 600;
+            transition: color 0.2s;
         }
         .footer-link:hover { color: var(--accent); }
         .footer-divider {
-            width: 40px; height: 2px; border-radius: 1px;
+            width: 48px; height: 2px;
             background: linear-gradient(90deg, transparent, var(--accent), transparent);
-            margin: 0 auto 16px;
+            margin: 0 auto 14px;
         }
-        .footer-copy {
-            font-size: 11px; color: var(--text3); line-height: 1.6;
-        }
-        .footer-powered {
-            display: inline-flex; align-items: center; gap: 5px;
-            font-size: 11px; color: var(--text3); margin-top: 6px;
-        }
-        .footer-powered a { color: var(--accent); text-decoration: none; font-weight: 700; }
-        .footer-tmdb {
-            font-size: 10px; color: var(--text3); margin-top: 8px; opacity: 0.6;
-        }
+        .footer-copy { font-size: 11px; color: var(--text3); line-height: 1.6; }
+        .footer-tmdb { font-size: 10px; color: var(--text3); margin-top: 6px; opacity: 0.6; }
 
         @media (min-width: 600px) {
+            .nav-tabs { display: flex; }
+            .category-bar { display: none; }
             .poster-card { width: 150px; }
             .poster-img-wrap { width: 150px; height: 224px; }
             .skel-poster { width: 150px; height: 224px; }
+            .top10-poster-wrap { width: 140px; height: 210px; }
+            .top10-rank { font-size: 120px; margin-right: -18px; }
             .search-top-bar { padding-top: 80px; padding-left: 24px; padding-right: 24px; }
-            .search-results-grid { padding-left: 24px; padding-right: 24px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px; }
+            .search-results-grid { padding-left: 24px; padding-right: 24px; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 16px; }
+            .modal-sheet { border-radius: 16px; margin-bottom: 24px; max-height: 84vh; }
+            .modal-backdrop { align-items: center; }
         }
         @media (min-width: 900px) {
-            .poster-card { width: 170px; }
-            .poster-img-wrap { width: 170px; height: 255px; }
-            .skel-poster { width: 170px; height: 255px; }
+            .poster-card { width: 168px; }
+            .poster-img-wrap { width: 168px; height: 252px; }
+            .skel-poster { width: 168px; height: 252px; }
             .row-header { padding: 0 36px; }
-            .poster-scroll { padding: 12px 24px 20px; scroll-padding: 0 24px; }
-            .hero-content { padding: 0 48px 44px; }
+            .poster-scroll { padding: 10px 36px 18px; scroll-padding: 0 36px; }
+            .hero-content { padding: 0 48px 42px; }
             .hero-title { font-size: 52px; max-width: 58%; }
             .hero-overview { max-width: 52%; font-size: 15px; }
             .search-results-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px; }
@@ -555,30 +570,41 @@ webapp_template = """
 </head>
 <body>
 
-<!-- REPAIR MODE OVERLAY -->
 <div class="repair-overlay" id="repairOverlay">
     <div class="repair-icon">🔧</div>
     <div class="repair-title">Under Maintenance</div>
-    <div class="repair-sub">Sorry for the inconvenience, we are under Maintenance. We'll be back soon!</div>
+    <div class="repair-sub">{{BRAND_NAME}} is currently undergoing scheduled maintenance. We'll be back shortly!</div>
 </div>
 
 <!-- NAVBAR -->
 <nav class="navbar" id="navbar">
-    <div class="nav-logo">Nova Filter Bot</div>
+    <div class="nav-left">
+        <a href="javascript:void(0)" class="nav-brand" onclick="setCategory('all')">
+            <div class="brand-mark">T</div>
+            <div class="nav-logo">{{BRAND_NAME}}</div>
+        </a>
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-cat="all" onclick="setCategory('all', this)">Home</button>
+            <button class="nav-tab" data-cat="movie" onclick="setCategory('movie', this)">Movies</button>
+            <button class="nav-tab" data-cat="tv" onclick="setCategory('tv', this)">TV Shows</button>
+        </div>
+    </div>
     <div class="nav-right">
-        <button class="nav-search-toggle" id="searchToggle" onclick="openSearch()" title="Search">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <a href="{{UPDATES_LINK}}" class="nav-icon-btn" target="_blank" title="Official Channel">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        </a>
+        <button class="nav-icon-btn" id="searchToggle" onclick="openSearch()" title="Search">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
     </div>
 </nav>
 
 <!-- SEARCH OVERLAY -->
 <div class="search-overlay" id="searchOverlay">
-    <!-- Top bar: input + cancel always inline -->
     <div class="search-top-bar">
         <div class="search-field-wrap">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input class="search-field" id="searchField" type="text" placeholder="Movies, TV shows..." autocomplete="off">
+            <input class="search-field" id="searchField" type="text" placeholder="Search movies, series, Tamil titles..." autocomplete="off">
         </div>
         <button class="search-close" onclick="closeSearch()">Cancel</button>
     </div>
@@ -590,103 +616,105 @@ webapp_template = """
     </div>
 </div>
 
-<!-- HERO SECTION -->
+<!-- HERO BILLBOARD -->
 <section class="hero" id="hero">
     <div class="hero-bg" id="heroBg"></div>
     <div class="hero-gradient"></div>
     <div class="hero-gradient-side"></div>
     <div class="hero-content">
-        <div class="hero-badge">🔥 Trending</div>
+        <div class="hero-brand-line"><span class="hero-n-badge">TOP PICK</span> {{BRAND_NAME}}</div>
         <div class="hero-title" id="heroTitle">Loading...</div>
         <div class="hero-meta" id="heroMeta"></div>
         <div class="hero-overview" id="heroOverview"></div>
-        <button class="hero-btn" id="heroBtn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 9-14 9V3z"/></svg>
-            Get Files
-        </button>
+        <div class="hero-actions">
+            <button class="hero-btn" id="heroBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 9-14 9V3z"/></svg>
+                Get Files
+            </button>
+            <a class="hero-btn-sec" href="{{UPDATES_LINK}}" target="_blank">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                Join Channel
+            </a>
+        </div>
         <div class="hero-dots" id="heroDots"></div>
     </div>
 </section>
 
+<!-- MOBILE CATEGORY PILLS -->
+<div class="category-bar">
+    <button class="cat-pill active" data-cat="all" onclick="setCategory('all', this)">All</button>
+    <button class="cat-pill" data-cat="movie" onclick="setCategory('movie', this)">Movies</button>
+    <button class="cat-pill" data-cat="tv" onclick="setCategory('tv', this)">TV Shows</button>
+</div>
+
 <!-- MAIN CONTENT ROWS -->
 <main class="main" id="main">
-
-    <!-- Trending Row -->
-    <section class="row-section fade-up">
+    <section class="row-section fade-up" id="secTop10">
         <div class="row-header">
-            <div class="row-title"><span></span>Trending This Week</div>
+            <div class="row-title"><span class="row-title-bar"></span>Top 10 Trending Today</div>
         </div>
-        <div class="poster-scroll" id="rowTrending">
-            <!-- skeleton -->
+        <div class="poster-scroll" id="rowTop10">
             <div class="skel skel-poster"></div><div class="skel skel-poster"></div>
             <div class="skel skel-poster"></div><div class="skel skel-poster"></div>
-            <div class="skel skel-poster"></div>
         </div>
     </section>
 
-    <!-- Popular Movies Row -->
-    <section class="row-section fade-up" style="animation-delay:0.08s">
+    <section class="row-section fade-up" id="secMovies" style="animation-delay:0.06s">
         <div class="row-header">
-            <div class="row-title"><span></span>Popular Movies</div>
+            <div class="row-title"><span class="row-title-bar"></span>Popular Movies</div>
         </div>
         <div class="poster-scroll" id="rowMovies">
             <div class="skel skel-poster"></div><div class="skel skel-poster"></div>
             <div class="skel skel-poster"></div><div class="skel skel-poster"></div>
-            <div class="skel skel-poster"></div>
         </div>
     </section>
 
-    <!-- Popular TV Row -->
-    <section class="row-section fade-up" style="animation-delay:0.16s">
+    <section class="row-section fade-up" id="secTV" style="animation-delay:0.12s">
         <div class="row-header">
-            <div class="row-title"><span></span>Popular TV Shows</div>
+            <div class="row-title"><span class="row-title-bar"></span>Popular TV Shows</div>
         </div>
         <div class="poster-scroll" id="rowTV">
             <div class="skel skel-poster"></div><div class="skel skel-poster"></div>
             <div class="skel skel-poster"></div><div class="skel skel-poster"></div>
-            <div class="skel skel-poster"></div>
         </div>
     </section>
 
-    <!-- Top Rated Row -->
-    <section class="row-section fade-up" style="animation-delay:0.24s">
+    <section class="row-section fade-up" id="secTopRated" style="animation-delay:0.18s">
         <div class="row-header">
-            <div class="row-title"><span></span>Top Rated</div>
+            <div class="row-title"><span class="row-title-bar"></span>Critically Acclaimed</div>
         </div>
         <div class="poster-scroll" id="rowTopRated">
             <div class="skel skel-poster"></div><div class="skel skel-poster"></div>
             <div class="skel skel-poster"></div><div class="skel skel-poster"></div>
-            <div class="skel skel-poster"></div>
         </div>
     </section>
-
 </main>
 
-<!-- PREMIUM FOOTER -->
+<!-- FOOTER -->
 <footer class="site-footer">
-    <div class="footer-logo">Nova Filter Bot</div>
-    <div class="footer-tagline">Your premium media discovery platform</div>
+    <div class="footer-logo">{{BRAND_NAME}} <span>●</span></div>
+    <div class="footer-tagline">Instant Movies, Web Series &amp; Multi-Audio Cloud Streaming</div>
     <div class="footer-divider"></div>
     <div class="footer-links">
-        <a href="https://t.me/Nova_Filter_Official" class="footer-link" target="_blank">Telegram Channel</a>
-        <a href="https://t.me/Nova_Filter_Official" class="footer-link" target="_blank">Support</a>
-        <a href="https://www.themoviedb.org" class="footer-link" target="_blank">TMDB</a>
+        <a href="{{UPDATES_LINK}}" class="footer-link" target="_blank">Official Channel</a>
+        <a href="{{SUPPORT_LINK}}" class="footer-link" target="_blank">Support</a>
+        <a href="{{FILMS_LINK}}" class="footer-link" target="_blank">Request Movie</a>
     </div>
-    <div class="footer-copy">&copy; <span id="footerYear"></span> Nova Filter Bot. All rights reserved.</div>
-    <div class="footer-powered">Powered by <a href="https://t.me/Nova_Filter_Official" target="_blank">Nova Filter Bot</a></div>
-    <div class="footer-tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</div>
+    <div class="footer-copy">&copy; <span id="footerYear"></span> {{BRAND_NAME}}. All rights reserved.</div>
+    <div class="footer-tmdb">Powered by TMDB metadata &bull; Files delivered securely via Telegram.</div>
 </footer>
 
 <!-- FILE MODAL -->
 <div class="modal-backdrop" id="modalBackdrop" onclick="handleBackdropClick(event)">
     <div class="modal-sheet" id="modalSheet">
-        <div class="modal-handle"></div>
-        <div class="modal-header" id="modalHeader">
-            <div class="modal-poster-placeholder" id="modalPosterWrap">🎬</div>
-            <div class="modal-info" id="modalInfo"></div>
+        <div class="modal-banner" id="modalBanner">
             <button class="modal-close-btn" onclick="closeModal()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
+        </div>
+        <div class="modal-header" id="modalHeader">
+            <div class="modal-poster-placeholder" id="modalPosterWrap">🎬</div>
+            <div class="modal-info" id="modalInfo"></div>
         </div>
         <div class="modal-divider"></div>
         <div class="modal-files-label">Available Files</div>
@@ -694,60 +722,61 @@ webapp_template = """
     </div>
 </div>
 
-<!-- TOAST -->
 <div class="toast" id="toast"></div>
 
 <script>
-// ── INIT ──────────────────────────────────────────────────────────────────
 const tg = window.Telegram?.WebApp;
 if (tg) {
     tg.expand();
-    tg.setBackgroundColor('#0a0a0f');
-    tg.setHeaderColor('#0a0a0f');
+    tg.setBackgroundColor('#141414');
+    tg.setHeaderColor('#141414');
 }
 const user = tg?.initDataUnsafe?.user;
 const userId = user?.id || 'unknown';
 let botUsername = '';
 
-// Auto-update copyright year
 document.getElementById('footerYear').textContent = new Date().getFullYear();
 
-// Navbar: always solid in Telegram Mini App, scroll-driven in browser
 const navEl = document.getElementById('navbar');
 if (tg) {
-    navEl.classList.add('solid'); // always opaque in Telegram
+    navEl.classList.add('solid');
 } else {
     window.addEventListener('scroll', () => {
-        navEl.classList.toggle('solid', window.scrollY > 20);
+        navEl.classList.toggle('solid', window.scrollY > 24);
     }, { passive: true });
 }
 
-// ── MOUSE-DRAG HORIZONTAL SCROLL (PC) ─────────────────────────────────────
+function setCategory(cat, btnEl) {
+    document.querySelectorAll('.nav-tab, .cat-pill').forEach(el => {
+        el.classList.toggle('active', el.dataset.cat === cat);
+    });
+    const secTop10 = document.getElementById('secTop10');
+    const secMovies = document.getElementById('secMovies');
+    const secTV = document.getElementById('secTV');
+    const secTopRated = document.getElementById('secTopRated');
+    secTop10.classList.toggle('hidden', cat !== 'all');
+    secMovies.classList.toggle('hidden', cat === 'tv');
+    secTV.classList.toggle('hidden', cat === 'movie');
+    secTopRated.classList.toggle('hidden', cat === 'tv');
+}
+
 function enableDragScroll(el) {
     let isDown = false, startX, scrollLeft;
     el.addEventListener('mousedown', e => {
-        isDown = true; el.classList.add('active');
-        startX = e.pageX - el.offsetLeft;
-        scrollLeft = el.scrollLeft;
-        e.preventDefault();
+        isDown = true; startX = e.pageX - el.offsetLeft; scrollLeft = el.scrollLeft; e.preventDefault();
     });
-    el.addEventListener('mouseleave', () => { isDown = false; el.classList.remove('active'); });
-    el.addEventListener('mouseup',    () => { isDown = false; el.classList.remove('active'); });
+    el.addEventListener('mouseleave', () => { isDown = false; });
+    el.addEventListener('mouseup', () => { isDown = false; });
     el.addEventListener('mousemove', e => {
         if (!isDown) return;
         e.preventDefault();
         const x = e.pageX - el.offsetLeft;
-        const walk = (x - startX) * 1.5;
-        el.scrollLeft = scrollLeft - walk;
+        el.scrollLeft = scrollLeft - (x - startX) * 1.5;
     });
 }
-// Apply to existing rows (also called after dynamic render)
 document.querySelectorAll('.poster-scroll').forEach(enableDragScroll);
 
-// ── HERO ──────────────────────────────────────────────────────────────────
-let heroItems = [];
-let heroIndex = 0;
-let heroTimer = null;
+let heroItems = [], heroIndex = 0, heroTimer = null;
 
 function setHero(item) {
     const bg = document.getElementById('heroBg');
@@ -764,20 +793,20 @@ function setHero(item) {
     }
     title.textContent = item.title;
     overview.textContent = item.overview || '';
+    const matchPct = item.rating > 0 ? Math.min(99, Math.max(75, Math.round(item.rating * 10))) : 94;
     meta.innerHTML = `
-        ${item.rating > 0 ? `<span class="rating">⭐ ${item.rating}</span><span class="dot"></span>` : ''}
-        <span>${item.year || ''}</span>
-        ${item.year ? '<span class="dot"></span>' : ''}
-        <span style="text-transform:capitalize">${item.type === 'tv' ? 'TV Show' : 'Movie'}</span>
+        <span class="hero-match">${matchPct}% Match</span>
+        ${item.year ? `<span class="dot"></span><span>${item.year}</span>` : ''}
+        <span class="dot"></span>
+        <span>${item.type === 'tv' ? 'TV Series' : 'Movie'}</span>
+        <span class="hero-hd">HD</span>
+        ${item.rating > 0 ? `<span class="dot"></span><span style="color:var(--star)">★ ${item.rating}</span>` : ''}
     `;
     btn.onclick = () => openModal(item);
 }
 
 function updateDots() {
-    const dots = document.getElementById('heroDots');
-    [...dots.children].forEach((d, i) => {
-        d.classList.toggle('active', i === heroIndex);
-    });
+    [...document.getElementById('heroDots').children].forEach((d, i) => d.classList.toggle('active', i === heroIndex));
 }
 
 function startHeroRotation() {
@@ -787,24 +816,44 @@ function startHeroRotation() {
         heroIndex = (heroIndex + 1) % Math.min(heroItems.length, 6);
         setHero(heroItems[heroIndex]);
         updateDots();
-    }, 5000);
+    }, 5500);
 }
 
-// ── RENDER ROW ────────────────────────────────────────────────────────────
+function renderTop10(containerId, items) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = '';
+    items.slice(0, 10).forEach((item, i) => {
+        const card = document.createElement('div');
+        card.className = 'top10-card';
+        const posterHTML = item.poster
+            ? `<img src="${item.poster}" alt="${item.title}" loading="lazy">`
+            : `<div class="poster-placeholder">🎬</div>`;
+        card.innerHTML = `
+            <div class="top10-rank">${i + 1}</div>
+            <div class="top10-poster-wrap">
+                ${posterHTML}
+                <div class="poster-type-badge">${item.type === 'tv' ? 'TV' : 'Movie'}</div>
+            </div>
+        `;
+        card.onclick = () => openModal(item);
+        el.appendChild(card);
+    });
+}
+
 function renderRow(containerId, items) {
     const el = document.getElementById(containerId);
     el.innerHTML = '';
     items.forEach((item, i) => {
         const card = document.createElement('div');
         card.className = 'poster-card';
-        card.style.animationDelay = `${i * 0.04}s`;
+        card.style.animationDelay = `${i * 0.03}s`;
         const posterHTML = item.poster
             ? `<img class="poster-img" src="${item.poster}" alt="${item.title}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'poster-placeholder\\'>🎬</div>'">`
             : `<div class="poster-placeholder">🎬</div>`;
         card.innerHTML = `
             <div class="poster-img-wrap">
                 ${posterHTML}
-                ${item.rating > 0 ? `<div class="poster-rating">⭐ ${item.rating}</div>` : ''}
+                ${item.rating > 0 ? `<div class="poster-rating">★ ${item.rating}</div>` : ''}
                 <div class="poster-type-badge">${item.type === 'tv' ? 'TV' : 'Movie'}</div>
             </div>
             <div class="poster-title">${item.title}</div>
@@ -815,9 +864,7 @@ function renderRow(containerId, items) {
     });
 }
 
-// ── LOAD HOME ─────────────────────────────────────────────────────────────
 async function loadHome() {
-    // Check repair mode first
     try {
         const rs = await fetch('/api/repair-status');
         const rd = await rs.json();
@@ -832,12 +879,10 @@ async function loadHome() {
         const data = await resp.json();
         botUsername = data.bot_username || botUsername;
 
-        // Hero
         heroItems = (data.trending || []).filter(x => x.backdrop).slice(0, 6);
         if (heroItems.length === 0) heroItems = (data.trending || []).slice(0, 6);
         if (heroItems.length > 0) {
             setHero(heroItems[0]);
-            // Build dots
             const dotsEl = document.getElementById('heroDots');
             dotsEl.innerHTML = '';
             heroItems.slice(0, 6).forEach((_, i) => {
@@ -849,26 +894,21 @@ async function loadHome() {
             startHeroRotation();
         }
 
-        // Rows + re-apply drag scroll after populating
-        if (data.trending) { renderRow('rowTrending', data.trending); enableDragScroll(document.getElementById('rowTrending')); }
+        if (data.trending) { renderTop10('rowTop10', data.trending); enableDragScroll(document.getElementById('rowTop10')); }
         if (data.popular_movies) { renderRow('rowMovies', data.popular_movies); enableDragScroll(document.getElementById('rowMovies')); }
         if (data.popular_tv) { renderRow('rowTV', data.popular_tv); enableDragScroll(document.getElementById('rowTV')); }
         if (data.top_rated) { renderRow('rowTopRated', data.top_rated); enableDragScroll(document.getElementById('rowTopRated')); }
-
     } catch(e) {
         console.error('Failed to load home:', e);
-        document.getElementById('heroTitle').textContent = 'Failed to load';
+        document.getElementById('heroTitle').textContent = 'Failed to load catalog';
     }
 }
 
-// ── SEARCH ────────────────────────────────────────────────────────────────
 let searchTimer = null;
-
 function openSearch() {
     document.getElementById('searchOverlay').classList.add('open');
-    setTimeout(() => document.getElementById('searchField').focus(), 300);
+    setTimeout(() => document.getElementById('searchField').focus(), 250);
 }
-
 function closeSearch() {
     document.getElementById('searchOverlay').classList.remove('open');
     document.getElementById('searchField').value = '';
@@ -878,27 +918,13 @@ function closeSearch() {
             Search for movies and TV shows
         </div>`;
 }
-
-// Close search on Escape
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSearch(); });
-
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSearch(); closeModal(); } });
 document.getElementById('searchField').addEventListener('input', (e) => {
     clearTimeout(searchTimer);
     const q = e.target.value.trim();
-    if (!q) {
-        closeSearch();
-        openSearch();
-        return;
-    }
-    document.getElementById('searchResultsGrid').innerHTML = `
-        <div class="search-hint" style="grid-column:1/-1">
-            <div class="spinner"></div>Searching...
-        </div>`;
-    searchTimer = setTimeout(() => doSearch(q), 400);
-});
-
-document.getElementById('searchField').addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeSearch();
+    if (!q) { closeSearch(); openSearch(); return; }
+    document.getElementById('searchResultsGrid').innerHTML = `<div class="search-hint" style="grid-column:1/-1"><div class="spinner"></div>Searching...</div>`;
+    searchTimer = setTimeout(() => doSearch(q), 380);
 });
 
 async function doSearch(q) {
@@ -911,24 +937,22 @@ async function doSearch(q) {
             grid.innerHTML = `<div class="search-hint" style="grid-column:1/-1">No results found for "<b>${q}</b>"</div>`;
             return;
         }
-        // Results count bar
         const bar = document.createElement('div');
         bar.className = 'search-meta-bar';
         bar.style.gridColumn = '1 / -1';
         bar.innerHTML = `Found <b>${data.results.length}</b> results for "<b>${q}</b>"`;
         grid.appendChild(bar);
-        // Render premium cards using the same poster-card structure
         data.results.forEach((item, idx) => {
             const card = document.createElement('div');
             card.className = 'poster-card';
-            card.style.animationDelay = `${Math.min(idx * 0.04, 0.5)}s`;
+            card.style.animationDelay = `${Math.min(idx * 0.03, 0.4)}s`;
             const posterHTML = item.poster
                 ? `<img class="poster-img" src="${item.poster}" alt="${item.title}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'poster-placeholder\\'>🎬</div>'">`
                 : `<div class="poster-placeholder">🎬</div>`;
             card.innerHTML = `
                 <div class="poster-img-wrap">
                     ${posterHTML}
-                    ${item.rating > 0 ? `<div class="poster-rating">⭐ ${item.rating}</div>` : ''}
+                    ${item.rating > 0 ? `<div class="poster-rating">★ ${item.rating}</div>` : ''}
                     <div class="poster-type-badge">${item.type === 'tv' ? 'TV' : 'Movie'}</div>
                 </div>
                 <div class="poster-title">${item.title}</div>
@@ -942,21 +966,18 @@ async function doSearch(q) {
     }
 }
 
-// ── MODAL ─────────────────────────────────────────────────────────────────
 let currentItem = null;
-
 async function openModal(item) {
     currentItem = item;
-    // Populate header
+    const banner = document.getElementById('modalBanner');
+    banner.style.backgroundImage = item.backdrop ? `url('${item.backdrop}')` : (item.poster ? `url('${item.poster}')` : 'none');
+
     const posterWrap = document.getElementById('modalPosterWrap');
     const info = document.getElementById('modalInfo');
-    if (item.poster) {
-        posterWrap.innerHTML = `<img class="modal-poster" src="${item.poster}" alt="${item.title}">`;
-    } else {
-        posterWrap.innerHTML = `<div class="modal-poster-placeholder">🎬</div>`;
-    }
-    
-    // Client-side Genre Lookup mapping
+    posterWrap.innerHTML = item.poster
+        ? `<img class="modal-poster" src="${item.poster}" alt="${item.title}">`
+        : `<div class="modal-poster-placeholder">🎬</div>`;
+
     const genreMap = {
         28: 'Action', 12: 'Adventure', 16: 'Animation', 35: 'Comedy', 80: 'Crime',
         99: 'Documentary', 18: 'Drama', 10751: 'Family', 14: 'Fantasy', 36: 'History',
@@ -965,25 +986,22 @@ async function openModal(item) {
         10759: 'Action & Adventure', 10762: 'Kids', 10763: 'News', 10764: 'Reality',
         10765: 'Sci-Fi & Fantasy', 10766: 'Soap', 10767: 'Talk', 10768: 'War & Politics'
     };
-    let genrePills = '';
-    if (item.genres && item.genres.length > 0) {
-        genrePills = `<div class="modal-genres">` + item.genres.slice(0, 3).map(id => `<span class="genre-pill">${genreMap[id] || 'Media'}</span>`).join('') + `</div>`;
-    }
-    
+    const genrePills = (item.genres && item.genres.length > 0)
+        ? `<div class="modal-genres">` + item.genres.slice(0, 3).map(id => `<span class="genre-pill">${genreMap[id] || 'Media'}</span>`).join('') + `</div>`
+        : '';
+
     info.innerHTML = `
         <div class="modal-title">${item.title}</div>
         <div class="modal-meta">
-            ${item.rating > 0 ? `<span class="rating">⭐ ${item.rating}</span>` : ''}
+            ${item.rating > 0 ? `<span class="rating">★ ${item.rating}</span>` : ''}
             ${item.year ? `<span>${item.year}</span>` : ''}
-            <span style="text-transform:capitalize">${item.type === 'tv' ? 'TV Show' : 'Movie'}</span>
+            <span>${item.type === 'tv' ? 'TV Series' : 'Movie'}</span>
         </div>
         ${genrePills}
         ${item.overview ? `<div class="modal-overview">${item.overview}</div>` : ''}
     `;
-    // Show modal
     document.getElementById('modalBackdrop').classList.add('open');
     document.body.style.overflow = 'hidden';
-    // Load files
     await loadFilesForItem(item);
 }
 
@@ -1008,8 +1026,9 @@ async function loadFilesForItem(item) {
             filesEl.innerHTML = `
                 <div class="modal-empty">
                     <div class="modal-empty-icon">📭</div>
-                    <div class="modal-empty-title">No files found</div>
-                    <div class="modal-empty-sub">We don't have files for "<b>${item.title}</b>" yet. Request it in our group!</div>
+                    <div class="modal-empty-title">No files indexed yet</div>
+                    <div class="modal-empty-sub">We don't have files for "<b>${item.title}</b>" yet. Request it in our channel!</div>
+                    <a class="req-btn" href="{{FILMS_LINK}}" target="_blank">Request on Telegram</a>
                 </div>`;
             return;
         }
@@ -1017,13 +1036,17 @@ async function loadFilesForItem(item) {
         data.files.forEach(file => {
             const el = document.createElement('div');
             el.className = 'file-item';
+            const audioBadge = file.audio ? `<span class="file-badge file-badge-audio">🔊 ${file.audio}</span>` : '';
             el.innerHTML = `
                 <div class="file-icon">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
                 </div>
                 <div class="file-item-info">
                     <div class="file-item-name">${file.name}</div>
-                    <div class="file-item-size">${file.size}</div>
+                    <div class="file-item-badges">
+                        <span class="file-badge">💾 ${file.size}</span>
+                        ${audioBadge}
+                    </div>
                 </div>
                 <div class="file-item-get">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
@@ -1048,7 +1071,6 @@ function getFile(fileId) {
     showToast('Opening Telegram...');
 }
 
-// ── TOAST ─────────────────────────────────────────────────────────────────
 function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -1056,7 +1078,6 @@ function showToast(msg) {
     setTimeout(() => t.classList.remove('show'), 2500);
 }
 
-// ── BOOT ──────────────────────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', loadHome);
 </script>
 </body>
@@ -1417,7 +1438,7 @@ watch_tmplt = """<!DOCTYPE html>
 <body>
 
 <header>
-    <span class="header-logo">Nova Filter Bot</span>
+    <span class="header-logo">Tamil Movies Download</span>
     <div id="file-name">{file_name}</div>
 </header>
 
@@ -1489,7 +1510,7 @@ watch_tmplt = """<!DOCTYPE html>
 </div>
 
 <footer>
-    <p>Powered by <a href="https://t.me/Nova_Filter_Official" class="ha-link" target="_blank" rel="noopener">Nova Filter Bot</a></p>
+    <p>Powered by <a href="https://t.me/tamilmoviesdownloadtorrent" class="ha-link" target="_blank" rel="noopener">Tamil Movies Download</a></p>
 </footer>
 
 <script src="https://cdn.plyr.io/3.7.8/plyr.js"></script>
@@ -1552,7 +1573,7 @@ error_tmplt = """<!DOCTYPE html>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Error — Nova Filter Bot</title>
+    <title>Error — Tamil Movies Download</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
     <style>
@@ -1688,7 +1709,7 @@ error_tmplt = """<!DOCTYPE html>
 <body>
 
 <header>
-    <span class="header-logo">Nova Filter Bot</span>
+    <span class="header-logo">Tamil Movies Download</span>
 </header>
 
 <main>
@@ -1711,9 +1732,9 @@ error_tmplt = """<!DOCTYPE html>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
         Try Again
       </button>
-      <a href="https://t.me/Nova_Filter_Official" class="ebtn" target="_blank" rel="noopener">
+      <a href="https://t.me/tamilmoviesdownloadtorrent" class="ebtn" target="_blank" rel="noopener">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-        Support Group
+        Official Channel
       </a>
     </div>
 
@@ -1721,7 +1742,7 @@ error_tmplt = """<!DOCTYPE html>
 </main>
 
 <footer>
-  <p>Powered by <a href="https://t.me/Nova_Filter_Official" class="ha-link" target="_blank" rel="noopener">Nova Filter Bot</a></p>
+  <p>Powered by <a href="https://t.me/tamilmoviesdownloadtorrent" class="ha-link" target="_blank" rel="noopener">Tamil Movies Download</a></p>
 </footer>
 </body>
 </html>
@@ -1974,10 +1995,11 @@ async def media_watch(message_id):
     src = urllib.parse.urljoin(URL, f'download/{message_id}')
     tag = media.mime_type.split('/')[0].strip()
     if tag == 'video':
-        heading = html.escape(f'Watch — {media.file_name}')
+        safe_name = html.escape(media.file_name or 'Video')
+        heading = f'Watch — {safe_name}'
         html_ = (watch_tmplt
                  .replace('{heading}',   heading)
-                 .replace('{file_name}', media.file_name)
+                 .replace('{file_name}', safe_name)
                  .replace('{src}',       src))
     else:
         html_ = error_tmplt

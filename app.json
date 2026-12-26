@@ -1,7 +1,7 @@
 {
-    "name": "Auto Filter Bot",
-    "description": "A Telegram bot for auto-filtering movies.",
-    "repository": "https://github.com/xHansaka-Anuhas/Nova-Filter-Bot",
+    "name": "Tamil Movies Download Bot",
+    "description": "A Telegram bot for auto-filtering movies and series with Netflix-style Mini WebApp.",
+    "repository": "https://github.com/Jazz0628/Advance-Filter",
     "keywords": ["telegram", "bot", "filter", "automation"],
     "buildpacks": [
       {

@@ -1,12 +1,13 @@
 import math
 import secrets
 import mimetypes
-from info import BIN_CHANNEL, MAX_BTN, PREMIUM_PLANS, PAYMENT_QR_CODE, PAYMENT_ID, PAYMENT_TYPE, OWNER_USERNAME, TMDB_API_KEY
+import html
+from info import BIN_CHANNEL, MAX_BTN, PREMIUM_PLANS, PAYMENT_QR_CODE, PAYMENT_ID, PAYMENT_TYPE, OWNER_USERNAME, TMDB_API_KEY, BRAND_NAME, UPDATES_LINK, SUPPORT_LINK, FILMS_LINK, ADMINS
 from utils import temp, get_size, handle_next_back, get_plan_name
 from aiohttp import web
 from web.utils.custom_dl import TGCustomYield, chunk_size, offset_fix
 from web.utils.render_template import media_watch, error_tmplt, webapp_template, payment_template, no_tmdb_template
-from database.ia_filterdb import get_search_results
+from database.ia_filterdb import get_search_results, extract_audio_from_caption
 from database.users_chats_db import db
 import json, io, aiohttp
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -34,9 +35,18 @@ async def download_handler(request):
 
 @routes.get("/", allow_head=True)
 async def webapp_route_handler(request):
+    brand = html.escape(BRAND_NAME)
     if not TMDB_API_KEY:
-        return web.Response(text=no_tmdb_template, content_type='text/html')
-    return web.Response(text=webapp_template, content_type='text/html')
+        page = (no_tmdb_template
+                .replace("{{BRAND_NAME}}", brand)
+                .replace("{{UPDATES_LINK}}", html.escape(UPDATES_LINK)))
+        return web.Response(text=page, content_type='text/html')
+    page = (webapp_template
+            .replace("{{BRAND_NAME}}", brand)
+            .replace("{{UPDATES_LINK}}", html.escape(UPDATES_LINK))
+            .replace("{{SUPPORT_LINK}}", html.escape(SUPPORT_LINK))
+            .replace("{{FILMS_LINK}}", html.escape(FILMS_LINK)))
+    return web.Response(text=page, content_type='text/html')
 
 
 @routes.get("/activate-plan", allow_head=True)
@@ -80,9 +90,14 @@ async def submit_payment_handler(request):
             InlineKeyboardButton('✅ Accept', callback_data=f'accept_payment-{user_id}-{plan_days}'),
             InlineKeyboardButton('❌ Reject', callback_data=f'reject_payment-{user_id}-{plan_days}'),
         ]]
-        text = f"""💰 New Payment Received!\n\nUser: <a href="tg://user?id={user_id}">{user_name}</a>\nUser ID: <code>{user_id}</code>\nPlan: {bot_plan_name} ({plan_days} Days)"""
-        await temp.BOT.send_photo(chat_id=OWNER_USERNAME, photo=photo_io, caption=text, reply_markup=InlineKeyboardMarkup(btn))
-        await temp.BOT.send_message(chat_id=int(user_id), text=f"🎉 <b>Payment Slip Received!</b>\n\n<blockquote>✨ Thank you! Your payment slip has been sent to the owner for verification.\n\n💎 <b>Plan:</b> <code>{bot_plan_name}</code> ({plan_days} Days)\n\n⏳ Once verified, your VIP Premium Plan will be activated immediately!</blockquote>\n\n💬 <b>Support:</b> @{OWNER_USERNAME}")
+        safe_name = html.escape(str(user_name or "User"))
+        text = f"""💰 <b>New Payment Received!</b>\n\n👤 <b>User:</b> <a href="tg://user?id={user_id}">{safe_name}</a>\n🆔 <b>User ID:</b> <code>{user_id}</code>\n💎 <b>Plan:</b> {bot_plan_name} ({plan_days} Days)"""
+        try:
+            await temp.BOT.send_photo(chat_id=OWNER_USERNAME, photo=photo_io, caption=text, reply_markup=InlineKeyboardMarkup(btn))
+        except Exception:
+            photo_io.seek(0)
+            await temp.BOT.send_photo(chat_id=ADMINS[0], photo=photo_io, caption=text, reply_markup=InlineKeyboardMarkup(btn))
+        await temp.BOT.send_message(chat_id=int(user_id), text=f"🎉 <b>Payment Slip Received!</b>\n\n<blockquote>✨ Thank you! Your payment slip has been sent for verification.\n\n💎 <b>Plan:</b> <code>{bot_plan_name}</code> ({plan_days} Days)\n\n⏳ Once verified, your VIP Premium Plan will be activated immediately!</blockquote>\n\n💬 <b>Support:</b> @{OWNER_USERNAME}")
         
         return web.json_response({"status": "success"})
         
@@ -105,7 +120,8 @@ async def api_search_handler(request):
             formatted_files.append({
                 "id": str(file['_id']),
                 "name": file.get('file_name', 'Unknown'),
-                "size": get_size(file.get('file_size', 0))
+                "size": get_size(file.get('file_size', 0)),
+                "audio": file.get('audio') or extract_audio_from_caption(file.get('caption', ''))
             })
  
     return web.json_response({

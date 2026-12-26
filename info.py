@@ -102,20 +102,21 @@ if len(SECOND_FILES_DATABASE_URL) == 0:
     logger.info('SECOND_FILES_DATABASE_URL is empty')
 
 
-# Links
-SUPPORT_LINK = environ.get('SUPPORT_LINK', 'https://t.me/Nova_Filter_Official')
-UPDATES_LINK = environ.get('UPDATES_LINK', 'https://t.me/Nova_Filter_Official')
-FILMS_LINK = environ.get('FILMS_LINK', 'https://t.me/NovoFlix_Hub')
-TUTORIAL = environ.get("TUTORIAL", "https://t.me/Nova_Filter_Official")
-TUTORIAL_NAME = environ.get("TUTORIAL_NAME", "Tutorial")
-VERIFY_TUTORIAL = environ.get("VERIFY_TUTORIAL", "https://t.me/Nova_Filter_Official")
+# Branding & Links
+BRAND_NAME = environ.get('BRAND_NAME', 'Tamil Movies Download')
+SUPPORT_LINK = environ.get('SUPPORT_LINK', 'https://t.me/tamilmoviesdownloadtorrent')
+UPDATES_LINK = environ.get('UPDATES_LINK', 'https://t.me/tamilmoviesdownloadtorrent')
+FILMS_LINK = environ.get('FILMS_LINK', 'https://t.me/tamilmoviesdownloadtorrent')
+TUTORIAL = environ.get("TUTORIAL", "https://t.me/tamilmoviesdownloadtorrent")
+TUTORIAL_NAME = environ.get("TUTORIAL_NAME", "How to Download")
+VERIFY_TUTORIAL = environ.get("VERIFY_TUTORIAL", "https://t.me/tamilmoviesdownloadtorrent")
 
 # Bot settings
-TIME_ZONE = environ.get('TIME_ZONE', 'Asia/Colombo') # Replace your time zone
+TIME_ZONE = environ.get('TIME_ZONE', 'Asia/Kolkata') # Replace your time zone
 DELETE_TIME = int(environ.get('DELETE_TIME', 3600)) # Add time in seconds
 CACHE_TIME = int(environ.get('CACHE_TIME', 300))
 MAX_BTN = int(environ.get('MAX_BTN', 8))
-LANGUAGES = [language.lower() for language in environ.get('LANGUAGES', 'hindi english telugu tamil kannada malayalam marathi punjabi').split()]
+LANGUAGES = [language.lower() for language in environ.get('LANGUAGES', 'tamil hindi english telugu malayalam kannada korean marathi punjabi').split()]
 QUALITY = [quality.lower() for quality in environ.get('QUALITY', '360p 480p 720p 1080p 2160p').split()]
 IMDB_TEMPLATE = environ.get("IMDB_TEMPLATE", script.IMDB_TEMPLATE)
 FILE_CAPTION = environ.get("FILE_CAPTION", script.FILE_CAPTION)
@@ -171,18 +172,20 @@ EFFECT_IDS = [effect for effect in environ.get('EFFECT_IDS', '510484124575518058
 
 # for Premium 
 IS_PREMIUM = is_enabled('IS_PREMIUM', True)
-OWNER_USERNAME = environ.get("OWNER_USERNAME", "Hansaka_Anuhas")
-PAYMENT_QR_CODE = "https://i.postimg.cc/4xmm21x5/qr-code.jpg" # add your payment qr code link, like upi qr code or any crypto qr code link
-PAYMENT_ID = "mypayment@id"  # add your payment id like upi id or crypto address
+OWNER_USERNAME = environ.get("OWNER_USERNAME", "tamilmoviesdownloadtorrent")
+PAYMENT_QR_CODE = environ.get("PAYMENT_QR_CODE", "https://i.postimg.cc/4xmm21x5/qr-code.jpg")
+PAYMENT_ID = environ.get("PAYMENT_ID", "mypayment@upi")
 
 # Format -- Days: ['CURRENCY', Price]
 PREMIUM_PLANS = {
-    7: ['USD', 1], 
-    14: ['USD', 2],
-    30: ['USD', 3],
-    365: ['USD', 10]
+    7: ['₹', 15],
+    30: ['₹', 39],
+    60: ['₹', 75],
+    90: ['₹', 110],
+    180: ['₹', 199],
+    365: ['₹', 360]
 }
-PAYMENT_TYPE = "UPI"  # can be changed to "Crypto (TRC20)" or "PayPal" or etc....
+PAYMENT_TYPE = environ.get("PAYMENT_TYPE", "UPI")  # can be changed to "Crypto (TRC20)" or "PayPal" or etc....
 
 
 # for TMDb
