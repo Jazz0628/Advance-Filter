@@ -12,7 +12,7 @@ import yt_dlp, httpx
 @Client.on_message(filters.command('id'))
 async def showid(client, message):
     chat_type = message.chat.type
-    replied_to_msg = bool(message.reply_to_message)
+    replied_to_msg = message.reply_to_message
     if replied_to_msg:
         return await message.reply_text(f"ℹ️ <b>Forwarded Channel Info:</b>\n\n<blockquote>📢 <b>Channel Name:</b> {replied_to_msg.chat.title}\n🆔 <b>Channel ID:</b> <code>{replied_to_msg.chat.id}</code></blockquote>")
     if chat_type == enums.ChatType.PRIVATE:

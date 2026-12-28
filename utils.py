@@ -79,9 +79,12 @@ async def send_update(title, year):
 
 
 async def handle_next_back(data, offset=0, max_results=0):
-    out_data = data[offset:][:max_results]
+    data = data or []
+    offset = max(0, int(offset or 0))
+    max_results = max(0, int(max_results or 0))
+    out_data = data[offset:][:max_results] if max_results else data[offset:]
     total_results = len(data)
-    next_offset = offset + max_results
+    next_offset = offset + (max_results or total_results)
     if next_offset >= total_results:
         next_offset = 0
     return out_data, next_offset, total_results
@@ -90,30 +93,41 @@ async def is_subscribed(bot, query):
     btn = []
     if await is_premium(query.from_user.id, bot):
         return btn
+
+    async def invite_url(chat_id, chat=None, join_request=False):
+        chat = chat or await bot.get_chat(chat_id)
+        if chat.invite_link:
+            return chat.invite_link
+        link = await bot.create_chat_invite_link(chat_id, creates_join_request=join_request)
+        return link.invite_link
+
     fsub = await db.get_fsub()
     fsub_channels = fsub if fsub else FORCE_SUB_CHANNELS
     if fsub_channels:
-        for id in fsub_channels.split(' '):
-            chat = await bot.get_chat(int(id))
+        for raw_id in str(fsub_channels).split():
             try:
-                await bot.get_chat_member(int(id), query.from_user.id)
-            except UserNotParticipant:
-                btn.append(
-                    [InlineKeyboardButton(f'📢 Join : {chat.title}', url=chat.invite_link)]
-                )
+                chat_id = int(raw_id)
+                chat = await bot.get_chat(chat_id)
+                try:
+                    await bot.get_chat_member(chat_id, query.from_user.id)
+                except UserNotParticipant:
+                    btn.append([InlineKeyboardButton(f'📢 Join : {chat.title}', url=await invite_url(chat_id, chat))])
+            except Exception:
+                continue
     req_fsub = await db.get_req_fsub()
     req_fsub_channel = req_fsub if req_fsub else REQUEST_FORCE_SUB_CHANNEL
     if req_fsub_channel:
-        for id in req_fsub_channel.split(' '):
-            if not await db.find_join_req(query.from_user.id, int(id)):
-                chat = await bot.get_chat(int(id))
-                try:
-                    await bot.get_chat_member(int(id), query.from_user.id)
-                except UserNotParticipant:
-                    url = await bot.create_chat_invite_link(int(id), creates_join_request=True)
-                    btn.append(
-                        [InlineKeyboardButton(f'✨ Request : {chat.title}', url=url.invite_link)]
-                    )
+        for raw_id in str(req_fsub_channel).split():
+            try:
+                chat_id = int(raw_id)
+                if not await db.find_join_req(query.from_user.id, chat_id):
+                    chat = await bot.get_chat(chat_id)
+                    try:
+                        await bot.get_chat_member(chat_id, query.from_user.id)
+                    except UserNotParticipant:
+                        btn.append([InlineKeyboardButton(f'✨ Request : {chat.title}', url=await invite_url(chat_id, chat, join_request=True))])
+            except Exception:
+                continue
     return btn
 
 
@@ -142,17 +156,26 @@ async def get_poster(query):
     
     import PTN
     
-    parsed = PTN.parse(query)
-    title = parsed.get("title", query)
+    try:
+        parsed = PTN.parse(query) or {}
+    except Exception:
+        parsed = {}
+    title = str(parsed.get("title") or query).strip()
     year = parsed.get("year", None)
 
-    url = f"{TMDB_BASE}/search/multi"
-    params = {
-        "api_key": TMDB_API_KEY,
-        "query": title
-    }
+    def _get_json(url, params):
+        response = requests.get(url, params=params, timeout=10)
+        response.raise_for_status()
+        return response.json()
 
-    res = requests.get(url, params=params).json()
+    try:
+        res = await asyncio.to_thread(
+            _get_json,
+            f"{TMDB_BASE}/search/multi",
+            {"api_key": TMDB_API_KEY, "query": title}
+        )
+    except Exception:
+        return None
 
     results = [
         r for r in res.get("results", [])
@@ -176,10 +199,14 @@ async def get_poster(query):
     tmdb_id = data["id"]
     media_type = data["media_type"]
 
-    data = requests.get(
-        f"{TMDB_BASE}/{media_type}/{tmdb_id}",
-        params={"api_key": TMDB_API_KEY}
-    ).json()
+    try:
+        data = await asyncio.to_thread(
+            _get_json,
+            f"{TMDB_BASE}/{media_type}/{tmdb_id}",
+            {"api_key": TMDB_API_KEY}
+        )
+    except Exception:
+        return None
 
     title = data.get("title") or data.get("name")
 
@@ -259,35 +286,44 @@ async def is_premium(user_id, bot):
         return True
     mp = await db.get_plan(user_id)
     if mp['premium']:
-        if mp['expire'] < datetime.now():
-            await bot.send_message(user_id, f"⏳ <b>VIP Premium Expired!</b>\n\n<blockquote>👑 Your <b>{mp['plan']}</b> VIP Premium access will expire on <code>{mp['expire'].strftime('%Y.%m.%d %H:%M:%S')}</code>. Please use /plan to renew your subscription and maintain uninterrupted ad-free service!</blockquote>")
+        expire = mp.get('expire')
+        if not isinstance(expire, datetime) or expire < datetime.now():
+            if isinstance(expire, datetime):
+                try:
+                    await bot.send_message(user_id, f"⏳ <b>VIP Premium Expired!</b>\n\n<blockquote>👑 Your <b>{mp['plan']}</b> VIP Premium access will expire on <code>{expire.strftime('%Y.%m.%d %H:%M:%S')}</code>. Please use /plan to renew your subscription and maintain uninterrupted ad-free service!</blockquote>")
+                except Exception:
+                    pass
             mp['expire'] = ''
             mp['plan'] = ''
             mp['premium'] = False
             await db.update_plan(user_id, mp)
             return False
         return True
-    else:
-        return False
+    return False
 
 
 async def check_premium(bot):
     while True:
-        pr = [i for i in await db.get_premium_users() if i['status']['premium']]
-        for p in pr:
-            mp = p['status']
-            if mp['expire'] < datetime.now():
-                try:
-                    await bot.send_message(
-                        p['id'],
-                        f"⏳ <b>VIP Premium Expired!</b>\n\n<blockquote>👑 Your <b>{mp['plan']}</b> VIP Premium access will expire on <code>{mp['expire'].strftime('%Y.%m.%d %H:%M:%S')}</code>. Please use /plan to renew your subscription and maintain uninterrupted ad-free service!</blockquote>"
-                    )
-                except Exception:
-                    pass
-                mp['expire'] = ''
-                mp['plan'] = ''
-                mp['premium'] = False
-                await db.update_plan(p['id'], mp)
+        try:
+            pr = [i for i in await db.get_premium_users() if i.get('status', {}).get('premium')]
+            for p in pr:
+                mp = p['status']
+                expire = mp.get('expire')
+                if not isinstance(expire, datetime) or expire < datetime.now():
+                    if isinstance(expire, datetime):
+                        try:
+                            await bot.send_message(
+                                p['id'],
+                                f"⏳ <b>VIP Premium Expired!</b>\n\n<blockquote>👑 Your <b>{mp.get('plan')}</b> VIP Premium access will expire on <code>{expire.strftime('%Y.%m.%d %H:%M:%S')}</code>. Please use /plan to renew your subscription and maintain uninterrupted ad-free service!</blockquote>"
+                            )
+                        except Exception:
+                            pass
+                    mp['expire'] = ''
+                    mp['plan'] = ''
+                    mp['premium'] = False
+                    await db.update_plan(p['id'], mp)
+        except Exception:
+            pass
         await asyncio.sleep(1200)
 
 
@@ -323,7 +359,10 @@ async def groups_broadcast_messages(chat_id, message, pin):
 async def get_settings(group_id):
     settings = temp.SETTINGS.get(group_id)
     if not settings:
-        settings = await db.get_settings(group_id)
+        stored = await db.get_settings(group_id) or {}
+        # Merge with defaults so older/partial group settings documents never
+        # cause KeyError during search or settings rendering.
+        settings = {**db.default_setgs, **stored}
         temp.SETTINGS.update({group_id: settings})
     return settings
     
@@ -344,9 +383,14 @@ def get_size(size):
 
 
 async def get_shortlink(url, api, link):
-    shortzy = Shortzy(api_key=api, base_site=url)
-    link = await shortzy.convert(link)
-    return link
+    if not url or not api:
+        return link
+    try:
+        shortzy = Shortzy(api_key=api, base_site=url)
+        short_url = await shortzy.convert(link)
+        return short_url or link
+    except Exception:
+        return link
 
 def get_readable_time(seconds):
     periods = [('d', 86400), ('h', 3600), ('m', 60), ('s', 1)]

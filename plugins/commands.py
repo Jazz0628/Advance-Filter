@@ -10,7 +10,7 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, LinkPrevi
 from database.ia_filterdb import db_count_documents, second_db_count_documents, get_file_details, delete_files, extract_audio_from_caption
 from database.users_chats_db import db
 from datetime import datetime, timedelta
-from info import REQUESTS_CHANNEL, PREMIUM_PLANS, EFFECT_IDS, OWNER_USERNAME, IS_PREMIUM, URL, BIN_CHANNEL, SECOND_FILES_DATABASE_URL, INDEX_CHANNELS, ADMINS, IS_VERIFY, VERIFY_TUTORIAL, VERIFY_EXPIRE, SHORTLINK_API, SHORTLINK_URL, DELETE_TIME, SUPPORT_LINK, UPDATES_LINK, LOG_CHANNEL, PICS, IS_STREAM, REACTIONS, PM_FILE_DELETE_TIME
+from info import REQUESTS_CHANNEL, PREMIUM_PLANS, EFFECT_IDS, OWNER_USERNAME, IS_PREMIUM, URL, BIN_CHANNEL, SECOND_FILES_DATABASE_URL, INDEX_CHANNELS, ADMINS, IS_VERIFY, VERIFY_TUTORIAL, VERIFY_EXPIRE, SHORTLINK_API, SHORTLINK_URL, DELETE_TIME, SUPPORT_LINK, UPDATES_LINK, LOG_CHANNEL, PICS, IS_STREAM, REACTIONS, PM_FILE_DELETE_TIME, TUTORIAL, TUTORIAL_NAME
 from utils import get_plan_name, get_poster, is_premium, upload_image, get_settings, get_size, is_subscribed, is_check_admin, get_shortlink, get_verify_status, update_verify_status, save_group_settings, temp, get_readable_time, get_wish, get_seconds, render_list_page
 import PTN
 from pyrogram.file_id import FileId
@@ -96,13 +96,15 @@ async def start(client, message):
         return await plan(client, message)
     
     if mc.startswith('settings'):
-        _, group_id = message.command[1].split("_")
-        if not await is_check_admin(client, (int(group_id)), message.from_user.id):
+        parts = mc.split("_", 1)
+        if len(parts) != 2 or not parts[1].lstrip('-').isdigit():
+            return await message.reply("⚠️ <b>Invalid settings link!</b>")
+        group_id = int(parts[1])
+        if not await is_check_admin(client, group_id, message.from_user.id):
             return await message.reply("🚫 You must be an administrator in this group to use settings!")
-        btn = await get_grp_stg(int(group_id))
-        chat = await client.get_chat(int(group_id))
+        btn = await get_grp_stg(group_id)
+        chat = await client.get_chat(group_id)
         return await message.reply(f"Change your settings for <b>'{chat.title}'</b> as your wish. ⚙", reply_markup=InlineKeyboardMarkup(btn))
-
 
     if mc.startswith('inline_fsub'):
         btn = await is_subscribed(client, message)
@@ -112,10 +114,13 @@ async def start(client, message):
                 reply_markup=reply_markup,
                 parse_mode=enums.ParseMode.HTML
             )
-            return 
+        return
 
     if mc.startswith('verify'):
-        _, token = mc.split("_", 1)
+        parts = mc.split("_", 1)
+        if len(parts) != 2:
+            return await message.reply("❌ Your verify token is invalid.")
+        _, token = parts
         verify_status = (await get_verify_status(message.from_user.id)).copy()
         if verify_status['verify_token'] != token:
             return await message.reply("❌ Your verify token is invalid.")
@@ -135,7 +140,11 @@ async def start(client, message):
     if IS_VERIFY and not verify_status['is_verified'] and not await is_premium(message.from_user.id, client):
         token = ''.join(random.choices(string.ascii_letters + string.digits, k=10))
         await update_verify_status(message.from_user.id, verify_token=token, link="" if mc == 'inline_verify' else mc)
-        link = await get_shortlink(SHORTLINK_URL, SHORTLINK_API, f'https://t.me/{temp.U_NAME}?start=verify_{token}')
+        verify_url = f'https://t.me/{temp.U_NAME}?start=verify_{token}'
+        try:
+            link = await get_shortlink(SHORTLINK_URL, SHORTLINK_API, verify_url)
+        except Exception:
+            link = verify_url
         btn = [[
             InlineKeyboardButton("🧿 Verify", url=link)
         ],[
@@ -159,7 +168,10 @@ async def start(client, message):
         return 
         
     if mc.startswith('all'):
-        _, grp_id, key = mc.split("_", 2)
+        parts = mc.split("_", 2)
+        if len(parts) != 3:
+            return await message.reply('⚠️ <b>No Files Found!</b>\n\n<blockquote>Could not locate any files for this batch request.</blockquote>')
+        _, grp_id, key = parts
         files = temp.GET_ALL_FILES.get(key)
         if not files:
             return await message.reply('⚠️ <b>No Files Found!</b>\n\n<blockquote>Could not locate any files for this batch request.</blockquote>')
@@ -226,6 +238,8 @@ async def start(client, message):
         return
 
     parts = mc.split("_", 2)
+    if len(parts) < 2 or not parts[1].lstrip('-').isdigit():
+        return
     type_ = parts[0]
     grp_id = parts[1] if len(parts) == 3 else 0
     file_id = parts[-1]
@@ -234,12 +248,12 @@ async def start(client, message):
         return await message.reply('⚠️ <b>File Not Found!</b>\n\n<blockquote>Could not locate this specific file ID in the database.</blockquote>')
     files = files_
     settings = await get_settings(int(grp_id))
-    if type_ != 'shortlink' and settings['shortlink'] and not await is_premium(message.from_user.id, client):
-        link = await get_shortlink(settings['url'], settings['api'], f"https://t.me/{temp.U_NAME}?start=shortlink_{grp_id}_{file_id}")
+    if type_ != 'shortlink' and settings.get('shortlink') and not await is_premium(message.from_user.id, client):
+        link = await get_shortlink(settings.get('url'), settings.get('api'), f"https://t.me/{temp.U_NAME}?start=shortlink_{grp_id}_{file_id}")
         btn = [[
             InlineKeyboardButton("🔗 Get File", url=link)
         ],[
-            InlineKeyboardButton(settings['tutorial_name'], url=settings['tutorial'])
+            InlineKeyboardButton(settings.get('tutorial_name', TUTORIAL_NAME), url=settings.get('tutorial', TUTORIAL))
         ]]
         await message.reply(f"📁 <b>{files['file_name']}</b>\n⚖️ <b>Size:</b> <code>{get_size(files['file_size'])}</code>\n\n✨ Your file is ready! Please access it using the secure link below. 👇", reply_markup=InlineKeyboardMarkup(btn), protect_content=True)
         return
@@ -306,10 +320,15 @@ async def link(bot, message):
         
     m=await message.reply('🔄 <b>Processing Media...</b>\n\n<blockquote>⏳ Generating stream and fast download links, please wait...</blockquote>')
     try:
+        if not msg.media:
+            return await m.edit('⚠️ <b>No Media Found!</b>\n\n<blockquote>Please reply to a video or document.</blockquote>')
         media = getattr(msg, msg.media.value)
         vidking_url = None
         if media.file_name:
-            parsed = PTN.parse(media.file_name)
+            try:
+                parsed = PTN.parse(media.file_name) or {}
+            except Exception:
+                parsed = {}
             title = parsed.get('title')
             year = parsed.get('year')
             season = parsed.get('season')
@@ -453,8 +472,12 @@ async def delete_file(bot, message):
         query = message.text.split(" ", 1)[1]
     except:
         return await message.reply_text("⚠️ <b>Command Incomplete!</b>\n\nℹ️ <b>Usage:</b> <code>/delete query</code>")
+    from plugins.pm_filter import DELETE_QUERIES, prune_dict
+    token = ''.join(random.choices(string.ascii_letters + string.digits, k=8))
+    prune_dict(DELETE_QUERIES, 200)
+    DELETE_QUERIES[token] = query
     btn = [[
-        InlineKeyboardButton("✅ Yes, Delete", callback_data=f"delete_{query}"),
+        InlineKeyboardButton("✅ Yes, Delete", callback_data=f"delete_{token}"),
         InlineKeyboardButton("✖️ Close", callback_data="close_data")
     ]]
     await message.reply_text(f"🗑️ <b>Delete Confirmation</b>\n\nAre you sure you want to delete all files matching: <code>{query}</code> from the database?", reply_markup=InlineKeyboardMarkup(btn))
@@ -571,7 +594,12 @@ async def add_prm(bot, message):
     except:
         return await message.reply('⚠️ <b>Invalid Syntax!</b>\n\n<blockquote><b>Usage:</b> <code>/add_prm user_id 30d</code> (Supported units: s, m, h, d, w, y)</blockquote>')
     try:
-        d = int(d[:-1])
+        amount = int(d[:-1])
+        unit = d[-1].lower()
+        multipliers = {'s': 1, 'm': 60, 'h': 3600, 'd': 86400, 'w': 604800, 'y': 31536000}
+        if amount <= 0 or unit not in multipliers:
+            raise ValueError
+        delta = timedelta(seconds=amount * multipliers[unit])
     except:
         return await message.reply('⚠️ <b>Invalid Time Format!</b>\n\n<blockquote>Please use formats like: <code>1h</code>, <code>1d</code>, <code>7d</code>, <code>30d</code>, or <code>365d</code>.</blockquote>')
     try:
@@ -582,9 +610,11 @@ async def add_prm(bot, message):
         return await message.reply("👑 <b>Admin account already has unlimited premium access!</b>")
     if not await is_premium(user.id, bot):
         mp = await db.get_plan(user.id)
-        ex = datetime.now() + timedelta(days=d)
+        ex = datetime.now() + delta
         mp['expire'] = ex
-        mp['plan'] = get_plan_name(d)
+        plan_label = (f"{amount}{unit.upper()}" if unit in ('s', 'm', 'h')
+                      else get_plan_name(amount * {'d': 1, 'w': 7, 'y': 365}[unit]))
+        mp['plan'] = plan_label
         mp['premium'] = True
         await db.update_plan(user.id, mp)
         await message.reply(f"💎 <b>Granted Premium Access!</b>\n\n👤 <b>User:</b> {user.mention}\n⏳ <b>Expires:</b> <code>{ex.strftime('%Y-%m-%d %H:%M:%S')}</code>")

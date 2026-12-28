@@ -109,9 +109,15 @@ async def submit_payment_handler(request):
 @routes.get("/api/search")
 async def api_search_handler(request):
     query = request.query.get('q', '').strip()
-    offset = int(request.query.get('offset', 0))
-  
-    files = await get_search_results(query)
+    try:
+        offset = max(0, int(request.query.get('offset', 0)))
+    except (TypeError, ValueError):
+        offset = 0
+
+    try:
+        files = await get_search_results(query)
+    except Exception:
+        files = []
     files, next_offset, total_results = await handle_next_back(files, offset=offset, max_results=MAX_BTN)
     
     formatted_files = []

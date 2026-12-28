@@ -137,7 +137,10 @@ async def save_file(media):
         'audio': audio
     }
     
-    data = PTN.parse(file_name)
+    try:
+        data = PTN.parse(file_name) or {}
+    except Exception:
+        data = {}
     title = data.get('title')
     year = data.get('year')
     
@@ -169,92 +172,165 @@ async def save_file(media):
             return 'err'
 
 
-async def get_search_results(query):
-    query = str(query).strip()
-    if not query:
-        recent_limit = 100  # default limit for fetching recently added files
-        results = []
-        
-        cursor1 = collection.find({}).sort("_id", -1).limit(recent_limit)
-        docs1 = await cursor1.to_list(length=recent_limit)
-        results.extend(docs1)
+# Filenames in the database have separators (_ . + -) replaced with spaces,
+# while user queries often contain the original separators (e.g. "Movie.S01E01.1080p").
+SEP_PATTERN = r"[\s\.\+\-_]*"
+SEARCH_FIELDS = ("file_name", "audio")
+if USE_CAPTION_FILTER:
+    SEARCH_FIELDS += ("caption",)
 
-        if SECOND_FILES_DATABASE_URL and second_collection is not None and len(results) < recent_limit:
+
+def _escape_flexible(text):
+    """Escape literal text while allowing any filename separator between words/tokens."""
+    parts = [re.escape(part) for part in re.split(r"[\s\.\+\-_]+", str(text).strip()) if part]
+    return SEP_PATTERN.join(parts) if parts else ""
+
+
+def _build_title_pattern(title):
+    words = [re.escape(word) for word in re.split(r"[\s\.\+\-_]+", str(title).strip()) if word]
+    if not words:
+        return ""
+    # Single word: allow substring matches (avoids \b failures on numbers/abbreviations).
+    if len(words) == 1:
+        return words[0]
+    return SEP_PATTERN.join(words)
+
+
+def _as_list(value):
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple, set)):
+        return list(value)
+    return [value]
+
+
+def _metadata_conditions(parsed):
+    conditions = []
+
+    for year in _as_list(parsed.get("year")):
+        conditions.append({"$regex": rf"\b{re.escape(str(year))}\b", "$options": "i"})
+
+    for season in _as_list(parsed.get("season")):
+        # Matches "S1", "S01", "Season 1", "S01E01", "S01 E01", "1x01"
+        conditions.append({
+            "$regex": rf"(?<![a-z0-9])(?:s|season){SEP_PATTERN}0?{re.escape(str(season))}(?![0-9])",
+            "$options": "i"
+        })
+
+    for episode in _as_list(parsed.get("episode")):
+        # Matches "E01", "Ep 1", "Episode 1", "S01E01", "1x01"
+        conditions.append({
+            "$regex": rf"(?<![a-z])(?:e|ep|episode){SEP_PATTERN}0?{re.escape(str(episode))}(?![0-9])",
+            "$options": "i"
+        })
+
+    # Codec is intentionally omitted: PTN normalizes "x264" to "H.264", which
+    # would never match normalized filenames and cause false "no results".
+    for key in ("language", "resolution", "quality"):
+        for val in _as_list(parsed.get(key)):
+            escaped = _escape_flexible(val)
+            if escaped:
+                conditions.append({"$regex": rf"\b{escaped}\b", "$options": "i"})
+
+    return conditions
+
+
+def _field_or(cond):
+    return {"$or": [{field: cond} for field in SEARCH_FIELDS]}
+
+
+def _dedupe_docs(docs):
+    seen = set()
+    unique = []
+    for doc in docs:
+        doc_id = doc.get("_id")
+        if doc_id in seen:
+            continue
+        seen.add(doc_id)
+        unique.append(doc)
+    return unique
+
+
+async def _fetch_docs(search_filter, limit):
+    docs = []
+    collections = [collection]
+    if second_collection is not None:
+        collections.append(second_collection)
+    for coll in collections:
+        try:
+            cursor = coll.find(search_filter)
+            docs.extend(await cursor.to_list(length=limit))
+        except Exception as e:
+            logger.warning(f"Search query failed on {coll.name}: {e}")
+    return _dedupe_docs(docs)
+
+
+async def get_search_results(query, limit=5000):
+    query = str(query or "").strip()
+    if not query:
+        recent_limit = min(100, limit)
+        results = []
+        cursor1 = collection.find({}).sort("_id", -1).limit(recent_limit)
+        results.extend(await cursor1.to_list(length=recent_limit))
+
+        if second_collection is not None and len(results) < recent_limit:
             remaining_limit = recent_limit - len(results)
             cursor2 = second_collection.find({}).sort("_id", -1).limit(remaining_limit)
-            docs2 = await cursor2.to_list(length=remaining_limit)
-            results.extend(docs2)
+            results.extend(await cursor2.to_list(length=remaining_limit))
+        return _dedupe_docs(results)
 
-        return results
+    try:
+        parsed = PTN.parse(query) or {}
+    except Exception as e:
+        logger.warning(f"PTN parse failed for query '{query}': {e}")
+        parsed = {}
 
-    parsed = PTN.parse(query)
-    title = parsed.get("title", query).strip()
+    # If the query is a complete filename, PTN strips the extension; keep the
+    # raw query as title fallback in case PTN cannot identify a title.
+    raw_title = re.sub(
+        r"\.(?:mkv|mp4|avi|mov|webm|m4v|flv|wmv|ts|mp3|m4a)$",
+        "",
+        query,
+        flags=re.IGNORECASE
+    )
+    title = str(parsed.get("title") or raw_title).strip()
+    title_pattern = _build_title_pattern(title)
+    if not title_pattern:
+        return []
 
-    title_words = [re.escape(word) for word in title.split()]
-    raw_pattern = r'[\s\.\+\-_]+'.join(title_words) if len(title_words) > 1 else r'\b' + re.escape(title) + r'\b'
-    
-    and_conditions = [{"$regex": raw_pattern, "$options": "i"}]
-    
-    if parsed.get("year"):
-        and_conditions.append({"$regex": rf"\b{re.escape(str(parsed['year']))}\b", "$options": "i"})
-    if parsed.get("season"):
-        and_conditions.append({"$regex": rf"\b(s|season)[\s\.\-_]*0?{re.escape(str(parsed['season']))}\b", "$options": "i"})
-    if parsed.get("episode"):
-        and_conditions.append({"$regex": rf"\b(e|episode|ep)[\s\.\-_]*0?{re.escape(str(parsed['episode']))}\b", "$options": "i"})
+    title_cond = {"$regex": title_pattern, "$options": "i"}
+    metadata_conditions = _metadata_conditions(parsed)
 
-    for key in ("language", "resolution", "quality", "codec"):
-        val = parsed.get(key)
-        if val:
-            vals = val if isinstance(val, list) else [val]
-            for v in vals:
-                and_conditions.append({"$regex": rf"\b{re.escape(str(v))}\b", "$options": "i"})
-    
-    field_ors = []
-    for cond in and_conditions:
-        or_fields = [{"file_name": cond}, {"audio": cond}]
-        if USE_CAPTION_FILTER:
-            or_fields.append({"caption": cond})
-        field_ors.append({"$or": or_fields})
+    # Stage 1: title + parsed metadata (year, season, episode, language, resolution, quality).
+    if metadata_conditions:
+        strict_filter = {"$and": [_field_or(title_cond)] + [_field_or(c) for c in metadata_conditions]}
+        results = await _fetch_docs(strict_filter, limit)
+        if results:
+            return results
 
-    search_filter = {"$and": field_ors}
-
-    results = []
-    
-    cursor1 = collection.find(search_filter)
-    docs1 = await cursor1.to_list(length=None) 
-    results.extend(docs1)
-
-    if SECOND_FILES_DATABASE_URL and second_collection is not None:
-        cursor2 = second_collection.find(search_filter)
-        docs2 = await cursor2.to_list(length=None)
-        results.extend(docs2)
-
-    return results
+    # Stage 2: title only. Guarantees that a valid title with extra/unparsed tags
+    # (or metadata stored only in the caption) still returns files.
+    return await _fetch_docs(_field_or(title_cond), limit)
 
 
 async def delete_files(query):
-    query = query.strip()
+    query = str(query or "").strip()
     if not query:
-        raw_pattern = '.'
-    elif ' ' not in query:
-        raw_pattern = r'(\b|[\.\+\-_])' + query + r'(\b|[\.\+\-_])'
+        escaped = "."
     else:
-        raw_pattern = query.replace(' ', r'.*[\s\.\+\-_]')
-    
-    try:
-        regex = re.compile(raw_pattern, flags=re.IGNORECASE)
-    except:
-        regex = query
-        
-    filter_query = {'file_name': regex}
-    
+        tokens = [re.escape(part) for part in re.split(r"[\s\.\+\-_]+", query) if part]
+        escaped = SEP_PATTERN.join(tokens) if tokens else "."
+
+    regex = re.compile(escaped, flags=re.IGNORECASE)
+    filter_query = {"file_name": regex}
+
     result1 = await collection.delete_many(filter_query)
     total_deleted = result1.deleted_count
-    
-    if SECOND_FILES_DATABASE_URL and second_collection is not None:
+
+    if second_collection is not None:
         result2 = await second_collection.delete_many(filter_query)
         total_deleted += result2.deleted_count
-    
+
     return total_deleted
 
 

@@ -116,9 +116,10 @@ class Bot(Client):
         temp.U_NAME = me.username
         temp.B_NAME = me.first_name
         
-        app = web.AppRunner(web_app)
-        await app.setup()
-        await web.TCPSite(app, "0.0.0.0", PORT).start()
+        self.web_runner = web.AppRunner(web_app)
+        await self.web_runner.setup()
+        self.web_site = web.TCPSite(self.web_runner, "0.0.0.0", PORT)
+        await self.web_site.start()
 
         asyncio.create_task(check_premium(self))
         try:
@@ -132,19 +133,24 @@ class Bot(Client):
         logger.info(txt)
 
     async def stop(self, **kwargs):
+        if getattr(self, "web_runner", None):
+            await self.web_runner.cleanup()
         await super().stop()
         logger.info("Bot Stopped! Bye...")
 
     async def iter_messages(self: Client, chat_id: Union[int, str], limit: int, offset: int = 0) -> Optional[AsyncGenerator[types.Message, None]]:
         current = offset
-        while True:
-            new_diff = min(200, limit - current)
-            if new_diff <= 0:
-                return
-            messages = await self.get_messages(chat_id, list(range(current, current+new_diff+1)))
+        while current <= limit:
+            batch_size = min(200, limit - current + 1)
+            messages = await self.get_messages(chat_id, list(range(current, current + batch_size)))
             for message in messages:
                 yield message
-                current += 1
+            current += batch_size
 
 app = Bot()
+
+@app.on_error
+async def on_error(client, exception, handler, update, users, chats):
+    logger.error(f"Unhandled error in {type(handler).__name__}: {exception}", exc_info=exception)
+
 app.run()
