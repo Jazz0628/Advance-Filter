@@ -2,10 +2,12 @@ import os
 import random
 import string
 import asyncio
+import logging
 from time import time as time_now
 from time import monotonic
 from Script import script
 from pyrogram import Client, filters, enums
+from pyrogram.errors import MediaEmpty
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions, WebAppInfo
 from database.ia_filterdb import db_count_documents, second_db_count_documents, get_file_details, delete_files, extract_audio_from_caption
 from database.users_chats_db import db
@@ -14,6 +16,46 @@ from info import REQUESTS_CHANNEL, PREMIUM_PLANS, EFFECT_IDS, OWNER_USERNAME, IS
 from utils import get_plan_name, get_poster, is_premium, upload_image, get_settings, get_size, is_subscribed, is_check_admin, get_shortlink, get_verify_status, update_verify_status, save_group_settings, temp, get_readable_time, get_wish, get_seconds, render_list_page
 import PTN
 from pyrogram.file_id import FileId
+
+logger = logging.getLogger(__name__)
+
+
+async def deliver_file(client, chat_id, file_id, caption, reply_markup):
+    """Send a cached file by its stored file_id, with a safe fallback when video
+    cover or video-specific sending fails."""
+    try:
+        if (FileId.decode(file_id)).file_type == 4:
+            return await client.send_video(
+                chat_id=chat_id,
+                video=file_id,
+                caption=caption,
+                reply_markup=reply_markup,
+                video_cover=await db.get_video_cover()
+            )
+    except MediaEmpty:
+        raise
+    except Exception as e:
+        logger.warning(f"send_video failed for {file_id}, retrying as cached media: {e}")
+    return await client.send_cached_media(
+        chat_id=chat_id,
+        file_id=file_id,
+        caption=caption,
+        protect_content=False,
+        reply_markup=reply_markup
+    )
+
+
+def format_file_caption(template, file_name, file_size, file_caption, audio_info):
+    try:
+        return template.format(
+            file_name=file_name,
+            file_size=get_size(file_size),
+            file_caption=file_caption,
+            audio=audio_info
+        )
+    except Exception as e:
+        logger.warning(f"Failed to format file caption: {e}")
+        return f"<code>{file_name}</code>"
 
 
 @Client.on_message(filters.command("repair_mode") & filters.incoming & filters.user(ADMINS))
@@ -180,15 +222,17 @@ async def start(client, message):
         total_files = await message.reply(f"<b><i>🗂 Total files - <code>{len(files)}</code></i></b>")
         user_watchlist = await db.get_watchlist(message.from_user.id)
         user_favorites = await db.get_favorites(message.from_user.id)
+        unavailable = 0
         for file in files:
-            CAPTION = settings['caption']
+            CAPTION = settings.get('caption', script.FILE_CAPTION)
             audio_info = file.get('audio') or extract_audio_from_caption(file.get('caption', '')) or 'N/A'
-            f_caption = CAPTION.format(
-                file_name=file['file_name'],
-                file_size=get_size(file['file_size']),
-                file_caption=file.get('caption', ''),
-                audio=audio_info
-            )      
+            f_caption = format_file_caption(
+                CAPTION,
+                file['file_name'],
+                file.get('file_size') or 0,
+                file.get('caption', ''),
+                audio_info
+            )
             f_id_str = str(file['_id'])
             watch_btn = InlineKeyboardButton("🗑️ Remove Watchlist", callback_data=f"del_watch#{f_id_str}") if f_id_str in user_watchlist else InlineKeyboardButton("🔖 Add Watchlist", callback_data=f"add_watch#{f_id_str}")
             fav_btn = InlineKeyboardButton("💔 Remove Favorites", callback_data=f"del_fav#{f_id_str}") if f_id_str in user_favorites else InlineKeyboardButton("❤️ Add Favorites", callback_data=f"add_fav#{f_id_str}")
@@ -207,25 +251,25 @@ async def start(client, message):
                     InlineKeyboardButton("✖️ Close", callback_data="close_data")
                 ]]
 
-            if (FileId.decode(file['_id'])).file_type == 4:
-                msg = await client.send_video(
-                    chat_id=message.from_user.id,
-                    video=file['_id'],
-                    caption=f_caption,
-                    reply_markup=InlineKeyboardMarkup(btn),
-                    video_cover=await db.get_video_cover()
+            try:
+                msg = await deliver_file(
+                    client, message.from_user.id, file['_id'], f_caption, InlineKeyboardMarkup(btn)
                 )
-            else:
-                msg = await client.send_cached_media(
-                    chat_id=message.from_user.id,
-                    file_id=file['_id'],
-                    caption=f_caption,
-                    protect_content=False,
-                    reply_markup=InlineKeyboardMarkup(btn)
-                )
+            except MediaEmpty:
+                logger.warning(f"MediaEmpty while delivering {file['_id']}")
+                unavailable += 1
+                continue
+            except Exception:
+                logger.exception(f"Failed to deliver {file['_id']}")
+                unavailable += 1
+                continue
             file_ids.append(msg.id)
             await asyncio.sleep(2)
 
+        if not file_ids:
+            return await message.reply('⚠️ <b>Files Unavailable!</b>\n\n<blockquote>Telegram could not send these files right now. Please try again later.</blockquote>')
+        if unavailable:
+            await message.reply(f'⚠️ <b>{unavailable} file(s) were unavailable</b> and could not be sent.')
         time = get_readable_time(PM_FILE_DELETE_TIME)
         vp = await message.reply(f"⚠️ <b>Note:</b> These files will be auto-deleted in <b>{time}</b> to prevent copyright infringement. Please forward or download them immediately!")
         await asyncio.sleep(PM_FILE_DELETE_TIME)
@@ -239,10 +283,12 @@ async def start(client, message):
 
     parts = mc.split("_", 2)
     if len(parts) < 2 or not parts[1].lstrip('-').isdigit():
-        return
+        return await message.reply('⚠️ <b>Invalid or expired link!</b>\n\n<blockquote>Please search for your file again and tap a fresh result link.</blockquote>')
     type_ = parts[0]
     grp_id = parts[1] if len(parts) == 3 else 0
     file_id = parts[-1]
+    if type_ != 'shortlink' and len(parts) != 3:
+        return await message.reply('⚠️ <b>Invalid or expired link!</b>\n\n<blockquote>Please search for your file again and tap a fresh result link.</blockquote>')
     files_ = await get_file_details(file_id)
     if not files_:
         return await message.reply('⚠️ <b>File Not Found!</b>\n\n<blockquote>Could not locate this specific file ID in the database.</blockquote>')
@@ -258,13 +304,14 @@ async def start(client, message):
         await message.reply(f"📁 <b>{files['file_name']}</b>\n⚖️ <b>Size:</b> <code>{get_size(files['file_size'])}</code>\n\n✨ Your file is ready! Please access it using the secure link below. 👇", reply_markup=InlineKeyboardMarkup(btn), protect_content=True)
         return
             
-    CAPTION = settings['caption']
+    CAPTION = settings.get('caption', script.FILE_CAPTION)
     audio_info = files.get('audio') or extract_audio_from_caption(files.get('caption', '')) or 'N/A'
-    f_caption = CAPTION.format(
-        file_name=files['file_name'],
-        file_size=get_size(files['file_size']),
-        file_caption=files.get('caption', ''),
-        audio=audio_info
+    f_caption = format_file_caption(
+        CAPTION,
+        files['file_name'],
+        files.get('file_size') or 0,
+        files.get('caption', ''),
+        audio_info
     )
     user_watchlist = await db.get_watchlist(message.from_user.id)
     user_favorites = await db.get_favorites(message.from_user.id)
@@ -285,22 +332,15 @@ async def start(client, message):
         ],[
             InlineKeyboardButton("✖️ Close", callback_data="close_data")
         ]]
-    if (FileId.decode(file_id)).file_type == 4:
-        vp = await client.send_video(
-            chat_id=message.from_user.id,
-            video=file_id,
-            caption=f_caption,
-            reply_markup=InlineKeyboardMarkup(btn),
-            video_cover=await db.get_video_cover()
+    try:
+        vp = await deliver_file(
+            client, message.from_user.id, file_id, f_caption, InlineKeyboardMarkup(btn)
         )
-    else:
-        vp = await client.send_cached_media(
-            chat_id=message.from_user.id,
-            file_id=file_id,
-            caption=f_caption,
-            protect_content=False,
-            reply_markup=InlineKeyboardMarkup(btn)
-        )
+    except MediaEmpty:
+        return await message.reply('⚠️ <b>File Unavailable!</b>\n\n<blockquote>This file is currently unavailable on Telegram. Please try again later.</blockquote>')
+    except Exception:
+        logger.exception(f"Failed to deliver file {file_id}")
+        return await message.reply('⚠️ <b>Could Not Send File!</b>\n\n<blockquote>Something went wrong while sending this file. Please try again later.</blockquote>')
     time = get_readable_time(PM_FILE_DELETE_TIME)
     msg = await vp.reply(f"⚠️ <b>Note:</b> This file will be auto-deleted in <b>{time}</b> to prevent copyright infringement. Please forward or download it immediately!")
     await asyncio.sleep(PM_FILE_DELETE_TIME)

@@ -1823,9 +1823,14 @@ async def _auto_filter_impl(client, msg, s, spoll=False, orig_msg=None):
     if imdb and imdb.get('poster'):
         await _safe_delete(s)
         try:
+            photo_caption = cap[:1024].rstrip() + files_link + del_msg
+            if len(photo_caption) > 1024:
+                # Photo captions cannot hold the IMDb header and all result links.
+                # Fall through to the text result so no file links are cut off.
+                raise ValueError("photo caption exceeds 1024 characters")
             k = await message.reply_photo(
                 photo=imdb.get('poster'),
-                caption=_trim_caption(cap[:1024] + files_link + del_msg, 1024),
+                caption=photo_caption,
                 reply_markup=InlineKeyboardMarkup(btn),
                 parse_mode=enums.ParseMode.HTML,
                 reply_parameters=ReplyParameters(message_id=message.id)
